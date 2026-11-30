@@ -48,4 +48,5 @@
     <string name="calendar_header_format">yyyy년 MM월</string>
 
 
+    <string name="write_diary_for_selected_date">선택한 날짜에 일기 쓰기</string>
 </resources>

@@ -1,40 +1,38 @@
 package com.jg.childmomentsnap.feature.diary.screen
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jg.childmomentsnap.feature.diary.R
+import com.jg.childmomentsnap.feature.diary.viewmodel.DiaryViewModel
+import com.jg.childmomentsnap.feature.diary.viewmodel.DiaryWriteError
 
 @Composable
-internal fun DiaryRoute(
-
+internal fun DiaryWriteScreenRoute(
+    onBack: () -> Unit,
+    onSaved: (String) -> Unit,
+    viewModel: DiaryViewModel = hiltViewModel(),
 ) {
-    DiaryScreen()
-}
-
-@Composable
-private fun DiaryScreen(
-
-) {
-    Scaffold(
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-              .fillMaxSize()
-              .padding(innerPadding),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "Diary Screen",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center
-            )
-        }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.savedDate) {
+        state.savedDate?.let(onSaved)
     }
+
+    DiaryEditorScreen(
+        dateText = state.date,
+        content = state.content,
+        isSaving = state.isSaving,
+        errorMessage = when (state.error) {
+            DiaryWriteError.EMPTY_CONTENT -> stringResource(R.string.diary_empty_content)
+            DiaryWriteError.SAVE_FAILED -> stringResource(R.string.diary_save_failed)
+            null -> null
+        },
+        hasUnsavedChanges = state.hasUnsavedChanges,
+        onContentChange = viewModel::updateContent,
+        onSave = viewModel::save,
+        onBack = onBack,
+    )
 }

@@ -5,6 +5,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jg.childmomentsnap.core.ui.navigation.SAVED_DIARY_DATE
+import com.jg.childmomentsnap.core.ui.navigation.SELECTED_DIARY_DATE
+import java.time.LocalDate
 import com.jg.childmomentsnap.core.ui.component.home.HomeRoute
 import com.jg.childmomentsnap.core.ui.state.CmsAppState
 import com.jg.childmomentsnap.feature.feed.screen.FeedRoute
@@ -32,19 +37,24 @@ fun NavHostController.navigateToFeedGraphXML(navOptions: NavOptions? = null) {
 
 fun NavGraphBuilder.feedGraph(
     appState: CmsAppState,
-    useCompose: Boolean = true
+    useCompose: Boolean = true,
+    onWriteDiary: (LocalDate) -> Unit = {}
 ) {
     val navController = appState.navController
 
     if (useCompose) {
-        composable<HomeRoute.Feed> { // TODO: Update to HomeRoute.Feed if changed in HomeRoute
+        composable<HomeRoute.Feed> { entry ->
+            val savedDate by entry.savedStateHandle
+                .getStateFlow<String?>(SAVED_DIARY_DATE, null)
+                .collectAsStateWithLifecycle()
             FeedRoute(
                 onNavigateToDetail = { diaryId ->
                   //  navController.navigate(DiaryDetailRoute(diaryId))
                 },
-                onNavigateToWrite = { date ->
-                   //  navController.navigate(DiaryWriteRoute(date.toString()))
-                },
+                onNavigateToWrite = onWriteDiary,
+                savedDate = savedDate,
+                onSavedDateConsumed = { entry.savedStateHandle[SAVED_DIARY_DATE] = null },
+                onSelectedDateChanged = { entry.savedStateHandle[SELECTED_DIARY_DATE] = it.toString() },
                 onNavigateToCamera = { navController.navigate(HomeRoute.Moment) }
             )
         }
@@ -59,9 +69,7 @@ fun NavGraphBuilder.feedGraph(
                     onNavigateToDetail = { diaryId ->
                         // TODO
                     },
-                    onNavigateToWrite = { date ->
-                        //  TODO
-                    },
+                    onNavigateToWrite = onWriteDiary,
                     onNavigateToCamera = {
                         //  TODO
                     }
