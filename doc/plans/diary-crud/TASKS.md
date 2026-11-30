@@ -73,3 +73,5 @@ P1: 독립 `codex_reviewer`가 제품 diff·직접 호출자·신규 테스트�
 P1 [GitHub Actions 실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474176344)은 Maven Central 의존성 다운로드에서 HTTP 429로 실패했습니다. 제품 컴파일/테스트 실패로 판정하지 않았으며 실패한 작업만 한 번 재실행했습니다. P2 [실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474978244)도 별도로 추적합니다. 이 기록을 갱신한 시점에는 P1 재시도와 P2 분석이 진행 중입니다. 문서만 갱신한 후속 push에서도 서버 CI가 다시 실행될 수 있습니다. 서버 CI 성공을 로컬 검사 성공으로 대신하지 않습니다.
 
 요청한 구현·로컬 검사·게시 전 리뷰·두 PR 게시까지 완료했습니다. 두 PR은 아직 병합하지 않았고 실기기·실제 API 호출·최종 독립 수용 검증은 수행하지 않았습니다. 병합 순서는 #44 → #45이며, #44 병합 뒤 #45의 기준 브랜치를 main으로 바꿔야 합니다.
+
+- 후속 서버 결과: P1 재시도(job `142046521348`)와 P2 제품 SHA 분석(job `142046582773`) 모두 `Plugin with id com.android.application not found`로 실패했습니다. 기존 `.github/workflows/sonarcloud-analyze.yml`이 새 Groovy `build.gradle`을 생성해 원래 `build.gradle.kts`의 플러그인 선언을 가리는 경로를 확인했습니다. 두 PR의 제품 코드는 로컬 검사/리뷰를 통과했지만 서버 분석은 통과하지 않았습니다. CI 설정 수정 및 서버 검사 통과는 병합 전 남은 조건이며, 이번 일기 기능 PR에 CI 구조 변경을 추가하지 않았습니다.
