@@ -70,7 +70,7 @@ P1: 독립 `codex_reviewer`가 제품 diff·직접 호출자·신규 테스트�
 
 ## GitHub CI와 남은 확인
 
-P1 [GitHub Actions 실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474176344)은 Maven Central 의존성 다운로드에서 HTTP 429로 실패했습니다. 제품 컴파일/테스트 실패로 판정하지 않았으며 실패한 작업만 한 번 재실행했습니다. P2 [실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474978244)도 별도로 추적합니다. 이 기록을 갱신한 시점에는 P1 재시도와 P2 분석이 진행 중입니다. 문서만 갱신한 후속 push에서도 서버 CI가 다시 실행될 수 있습니다. 서버 CI 성공을 로컬 검사 성공으로 대신하지 않습니다.
+P1 [GitHub Actions 실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474176344)은 Maven Central 의존성 다운로드에서 HTTP 429로 실패했습니다. 제품 컴파일/테스트 실패로 판정하지 않았으며 실패한 작업만 한 번 재실행했습니다. P2 [실행](https://github.com/f-lab-edu/ChildMomentSnap/actions/runs/46474978244)도 별도로 추적합니다. 당시에는 P1 재시도와 P2 분석이 진행 중이었습니다. 후속 결과는 아래에 기록했습니다. 문서만 갱신한 후속 push에서도 서버 CI가 다시 실행될 수 있습니다. 서버 CI 성공을 로컬 검사 성공으로 대신하지 않습니다.
 
 요청한 구현·로컬 검사·게시 전 리뷰·두 PR 게시까지 완료했습니다. 두 PR은 아직 병합하지 않았고 실기기·실제 API 호출·최종 독립 수용 검증은 수행하지 않았습니다. 병합 순서는 #44 → #45이며, #44 병합 뒤 #45의 기준 브랜치를 main으로 바꿔야 합니다.
 
