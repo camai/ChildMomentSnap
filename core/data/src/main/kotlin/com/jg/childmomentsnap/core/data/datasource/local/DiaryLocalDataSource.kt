@@ -4,6 +4,8 @@ import com.jg.childmomentsnap.database.entity.DiaryEntity
 import kotlinx.coroutines.flow.Flow
 
 interface DiaryLocalDataSource {
+    suspend fun getDiaryById(id: Long): DiaryEntity?
+    suspend fun updateDiaryContent(id: Long, content: String): Int
     suspend fun insertDiary(diary: DiaryEntity)
     suspend fun updateDiary(diary: DiaryEntity)
     suspend fun deleteDiary(diary: DiaryEntity)

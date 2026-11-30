@@ -10,4 +10,6 @@ android {
 dependencies {
     implementation(projects.core.model)
     implementation(projects.core.common)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

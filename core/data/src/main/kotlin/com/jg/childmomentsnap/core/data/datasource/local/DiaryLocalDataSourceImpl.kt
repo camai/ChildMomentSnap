@@ -9,6 +9,11 @@ class DiaryLocalDataSourceImpl @Inject constructor(
     private val diaryDao: DiaryDao
 ) : DiaryLocalDataSource {
 
+    override suspend fun getDiaryById(id: Long): DiaryEntity? = diaryDao.getDiaryById(id)
+
+    override suspend fun updateDiaryContent(id: Long, content: String): Int =
+        diaryDao.updateDiaryContent(id, content)
+
     override suspend fun insertDiary(diary: DiaryEntity) {
         diaryDao.insertDiary(diary)
     }

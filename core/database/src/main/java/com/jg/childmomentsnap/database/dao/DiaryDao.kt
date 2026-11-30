@@ -15,6 +15,12 @@ interface DiaryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDiary(diary: DiaryEntity)
 
+    @Query("SELECT * FROM diary_table WHERE id = :id AND id > 0 LIMIT 1")
+    suspend fun getDiaryById(id: Long): DiaryEntity?
+
+    @Query("UPDATE diary_table SET content = :content WHERE id = :id AND id > 0")
+    suspend fun updateDiaryContent(id: Long, content: String): Int
+
     @Update
     suspend fun updateDiary(diary: DiaryEntity)
 
