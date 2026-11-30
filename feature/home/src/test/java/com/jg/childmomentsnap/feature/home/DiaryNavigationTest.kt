@@ -9,6 +9,8 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.createGraph
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.testing.TestNavHostController
+import androidx.navigation.toRoute
+import com.jg.childmomentsnap.feature.diary.navigation.DiaryDetailRoute
 import androidx.test.core.app.ApplicationProvider
 import com.jg.childmomentsnap.core.ui.component.home.HomeRoute
 import com.jg.childmomentsnap.core.ui.state.CmsAppState
@@ -69,4 +71,17 @@ class DiaryNavigationTest {
         assertTrue(navController.currentBackStack.value.none { it.destination.hasRoute<DiaryWriteRoute>() })
         assertTrue(navController.currentBackStack.value.none { it.destination.hasRoute<HomeRoute.My>() })
     }
+
+    @Test fun openingDetailPassesItsIdAndReturningKeepsTheFeedEntry() {
+        val feed = navController.currentBackStackEntry!!
+        feed.savedStateHandle[SELECTED_DIARY_DATE] = "2025-12-02"
+        navController.navigate(DiaryDetailRoute(12L))
+
+        assertTrue(navController.currentDestination!!.hasRoute<DiaryDetailRoute>())
+        assertEquals(12L, navController.currentBackStackEntry!!.toRoute<DiaryDetailRoute>().id)
+        navController.popBackStack()
+        assertSame(feed, navController.currentBackStackEntry)
+        assertEquals("2025-12-02", feed.savedStateHandle.get<String>(SELECTED_DIARY_DATE))
+    }
+
 }

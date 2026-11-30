@@ -38,7 +38,8 @@ fun NavHostController.navigateToFeedGraphXML(navOptions: NavOptions? = null) {
 fun NavGraphBuilder.feedGraph(
     appState: CmsAppState,
     useCompose: Boolean = true,
-    onWriteDiary: (LocalDate) -> Unit = {}
+    onWriteDiary: (LocalDate) -> Unit = {},
+    onOpenDiary: (Long) -> Unit = {}
 ) {
     val navController = appState.navController
 
@@ -48,9 +49,7 @@ fun NavGraphBuilder.feedGraph(
                 .getStateFlow<String?>(SAVED_DIARY_DATE, null)
                 .collectAsStateWithLifecycle()
             FeedRoute(
-                onNavigateToDetail = { diaryId ->
-                  //  navController.navigate(DiaryDetailRoute(diaryId))
-                },
+                onNavigateToDetail = onOpenDiary,
                 onNavigateToWrite = onWriteDiary,
                 savedDate = savedDate,
                 onSavedDateConsumed = { entry.savedStateHandle[SAVED_DIARY_DATE] = null },
@@ -66,9 +65,7 @@ fun NavGraphBuilder.feedGraph(
         ) {
             composable(route = FEED_ROUTE) {
                 FeedRoute(
-                    onNavigateToDetail = { diaryId ->
-                        // TODO
-                    },
+                    onNavigateToDetail = onOpenDiary,
                     onNavigateToWrite = onWriteDiary,
                     onNavigateToCamera = {
                         //  TODO

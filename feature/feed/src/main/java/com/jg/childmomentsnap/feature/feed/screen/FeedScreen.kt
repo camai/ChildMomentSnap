@@ -154,6 +154,7 @@ internal fun FeedRoute(
     FeedScreen(
         uiState = uiState,
         onWriteDiary = { onNavigateToWrite(uiState.selectedDate ?: LocalDate.now()) },
+        onDiaryClick = onNavigateToDetail,
         onDateClick = viewModel::onDateClick,
         onToggleCalendar = viewModel::toggleCalendarExpansion,
         onToggleFavorite = viewModel::toggleFavorite,
@@ -172,6 +173,7 @@ internal fun FeedRoute(
 private fun FeedScreen(
     uiState: FeedUiState,
     onWriteDiary: () -> Unit,
+    onDiaryClick: (Long) -> Unit,
     onDateClick: (LocalDate) -> Unit,
     onToggleCalendar: () -> Unit,
     onToggleFavorite: (id: Long, isFavorite: Boolean) -> Unit,
@@ -248,6 +250,7 @@ private fun FeedScreen(
                 val globalBottomBarHeight = 100.dp
                 MomentFeed(
                     moments = displayList,
+                    onDiaryClick = onDiaryClick,
                     isSearchMode = uiState.isSearchMode,
                     contentPadding = PaddingValues(
                         top = 16.dp,
@@ -620,7 +623,8 @@ private fun MomentFeed(
     contentPadding: PaddingValues = PaddingValues(top = 16.dp, bottom = 16.dp),
     onFeedDeletedClick: (Long) -> Unit = {},
     onFeedSharedClick: (Long) -> Unit = {},
-    onLikeClick: (Long, Boolean) -> Unit
+    onLikeClick: (Long, Boolean) -> Unit,
+    onDiaryClick: (Long) -> Unit = {}
 ) {
     if (moments.isEmpty()) {
         // 검색 모드 여부에 따라 EmptyView 문구 분기 처리
@@ -641,6 +645,7 @@ private fun MomentFeed(
             items(moments) { moment ->
                 MomentFeedItem(
                     moment = moment,
+                    onDiaryClick = onDiaryClick,
                     onFeedDeletedClick = onFeedDeletedClick,
                     onFeedSharedClick = { },
                     onLikeClick = onLikeClick
@@ -706,8 +711,10 @@ fun MomentFeedItem(
     onFeedSharedClick: (id: Long) -> Unit = {},
     onFeedDeletedClick: (id: Long) -> Unit = {},
     onLikeClick: (Long, Boolean) -> Unit,
+    onDiaryClick: (Long) -> Unit = {},
 ) {
     Card(
+        onClick = { onDiaryClick(moment.id) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
@@ -1105,6 +1112,7 @@ private fun FeedScreenLoadedPreview() {
                 isCalendarExpanded = false
             ),
             onWriteDiary = {},
+            onDiaryClick = {},
             onDateClick = {},
             onToggleCalendar = {},
             onToggleFavorite = { _, _ -> },
