@@ -32,6 +32,26 @@ class DiaryRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getDiaryById(id: Long): DataResult<Diary?> {
+        if (id <= 0) return DataResult.Success(null)
+        return safeRunCatching {
+            diaryLocalDataSource.getDiaryById(id)?.toDomain()
+        }.fold(
+            onSuccess = { DataResult.Success(it) },
+            onFailure = { DataResult.Fail(-1, it.message, it) }
+        )
+    }
+
+    override suspend fun updateDiaryContent(id: Long, content: String): DataResult<Boolean> {
+        if (id <= 0) return DataResult.Success(false)
+        return safeRunCatching {
+            diaryLocalDataSource.updateDiaryContent(id, content) > 0
+        }.fold(
+            onSuccess = { DataResult.Success(it) },
+            onFailure = { DataResult.Fail(-1, it.message, it) }
+        )
+    }
+
     override suspend fun setDiary(diary: Diary): DataResult<Boolean> {
         return safeRunCatching {
             diaryLocalDataSource.insertDiary(diary.toEntity())

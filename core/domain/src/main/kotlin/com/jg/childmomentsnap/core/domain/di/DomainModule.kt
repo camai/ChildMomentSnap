@@ -16,6 +16,10 @@ import com.jg.childmomentsnap.core.domain.usecase.ToggleDiaryFavoriteUseCase
 import com.jg.childmomentsnap.core.domain.usecase.ToggleDiaryFavoriteUseCaseImpl
 import com.jg.childmomentsnap.core.domain.usecase.WriteDiaryUseCase
 import com.jg.childmomentsnap.core.domain.usecase.WriteDiaryUseCaseImpl
+import com.jg.childmomentsnap.core.domain.usecase.GetDiaryByIdUseCase
+import com.jg.childmomentsnap.core.domain.usecase.GetDiaryByIdUseCaseImpl
+import com.jg.childmomentsnap.core.domain.usecase.UpdateDiaryContentUseCase
+import com.jg.childmomentsnap.core.domain.usecase.UpdateDiaryContentUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -25,6 +29,15 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DomainModule {
+
+    @Binds
+    abstract fun bindGetDiaryByIdUseCase(implementation: GetDiaryByIdUseCaseImpl): GetDiaryByIdUseCase
+
+    @Binds
+    abstract fun bindUpdateDiaryContentUseCase(
+        implementation: UpdateDiaryContentUseCaseImpl
+    ): UpdateDiaryContentUseCase
+
 
     @Binds
     abstract fun bindGeneratePhotoDiaryUseCase(

@@ -8,6 +8,7 @@ import androidx.navigation.navigation
 import com.jg.childmomentsnap.core.ui.component.home.HomeRoute
 import com.jg.childmomentsnap.core.ui.state.CmsAppState
 import com.jg.childmomentsnap.feature.diary.screen.DiaryWriteScreenRoute
+import com.jg.childmomentsnap.feature.diary.screen.DiaryDetailScreenRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -52,6 +53,13 @@ fun NavGraphBuilder.diaryGraph(
             DiaryWriteScreenRoute(
                 onBack = { navController.popBackStack() },
                 onSaved = onDiarySaved
+            )
+        }
+        composable<DiaryDetailRoute> {
+            DiaryDetailScreenRoute(
+                onBack = { navController.popBackStack() },
+                // Detail state updates on save; feed refreshes when this destination closes.
+                onSaved = {}
             )
         }
     } else {
