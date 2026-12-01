@@ -1,6 +1,5 @@
 package com.jg.childmomentsnap.feature.moment.util
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -59,8 +58,6 @@ open class MomentImageLoader @Inject constructor(
     }
 
     /** 사진을 열 수 없으면 null, 열리지만 EXIF가 없거나 잘못됐으면 기본 방향 */
-    // 라이브러리 공통 minSdk는 23이지만 앱 minSdk가 27이라 API 24 생성자를 쓸 수 있다.
-    @SuppressLint("NewApi")
     private fun readOrientation(uri: Uri): Int? =
         context.contentResolver.openInputStream(uri)?.buffered()?.use { input ->
             safeRunCatching {

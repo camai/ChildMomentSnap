@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "com.jg.childmomentsnap.home"
+    defaultConfig.minSdk = 27
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
