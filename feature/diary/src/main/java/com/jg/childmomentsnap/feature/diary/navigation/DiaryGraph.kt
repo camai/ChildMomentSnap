@@ -7,7 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import com.jg.childmomentsnap.core.ui.component.home.HomeRoute
 import com.jg.childmomentsnap.core.ui.state.CmsAppState
-import com.jg.childmomentsnap.feature.diary.screen.DiaryRoute
+import com.jg.childmomentsnap.feature.diary.screen.DiaryWriteScreenRoute
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -36,13 +36,23 @@ fun NavHostController.navigationToMomentGraphXML(navOptions: NavOptions? = null)
 
 fun NavGraphBuilder.diaryGraph(
     appState: CmsAppState,
-    useCompose: Boolean = true
+    useCompose: Boolean = true,
+    onDiarySaved: (String) -> Unit = { appState.navController.popBackStack() }
 ) {
     val navController = appState.navController
 
     if (useCompose) {
         composable<HomeRoute.Daily> {
-            DiaryRoute()
+            DiaryWriteScreenRoute(
+                onBack = { navController.popBackStack() },
+                onSaved = onDiarySaved
+            )
+        }
+        composable<DiaryWriteRoute> {
+            DiaryWriteScreenRoute(
+                onBack = { navController.popBackStack() },
+                onSaved = onDiarySaved
+            )
         }
     } else {
         // XML Navigation
@@ -51,7 +61,10 @@ fun NavGraphBuilder.diaryGraph(
             startDestination = DIARY_ROUTE
         ) {
             composable(route = DIARY_ROUTE) {
-                DiaryRoute()
+                DiaryWriteScreenRoute(
+                    onBack = { navController.popBackStack() },
+                    onSaved = onDiarySaved
+                )
             }
         }
     }

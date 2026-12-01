@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptions
 import androidx.navigation.navigation
+import com.jg.childmomentsnap.feature.diary.navigation.DiaryWriteRoute
 import com.jg.childmomentsnap.core.ui.component.home.HomeRoute
 import com.jg.childmomentsnap.core.ui.state.CmsAppState
 import com.jg.childmomentsnap.feature.feed.navigation.feedGraph
@@ -26,7 +27,8 @@ fun NavGraphBuilder.homeGraph(
         // Feed Tab
         feedGraph(
             appState = cmsAppState,
-            useCompose = true
+            useCompose = true,
+            onWriteDiary = { date -> cmsAppState.navController.navigate(DiaryWriteRoute(date.toString())) }
         )
 
         // Moment Tab
@@ -35,10 +37,11 @@ fun NavGraphBuilder.homeGraph(
             useCompose = true
         )
 
-        // Daily Tab
+        // Diary destinations
         diaryGraph(
             appState = cmsAppState,
-            useCompose = true
+            useCompose = true,
+            onDiarySaved = cmsAppState.navController::returnToFeedAfterDiarySaved
         )
 
         // My Tab

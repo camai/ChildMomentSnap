@@ -27,37 +27,20 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v2
         with:
-          java-version: '19'
-          distribution: 'adopt'
+          java-version: '21'
+          distribution: 'temurin'
 
-      - name: Create Sonar Gradle File
+      - name: Create CI compile-only properties
         run: |
-          insert_string="plugins { id 'org.sonarqube' version '4.4.1.3373' }"
-          if [ -f "build.gradle" ]; then
-            echo "$insert_string" > temp.gradle
-            cat build.gradle >> temp.gradle
-            echo "" >> temp.gradle
-            echo "sonarqube {" >> temp.gradle
-            echo "    properties {" >> temp.gradle
-            echo "        property 'sonar.java.binaries', '**'" >> temp.gradle
-            echo "    }" >> temp.gradle
-            echo "}" >> temp.gradle
-            mv temp.gradle build.gradle
-          else
-            echo "$insert_string" > build.gradle
-            echo "" >> build.gradle
-            echo "sonarqube {" >> build.gradle
-            echo "    properties {" >> build.gradle
-            echo "        property 'sonar.java.binaries', '**'" >> build.gradle
-            echo "    }" >> build.gradle
-            echo "}" >> build.gradle
-          fi
-          chmod 777 ./gradlew
-          
+          {
+            printf 'sdk.dir=%s\n' "$ANDROID_HOME"
+            printf '%s\n' \
+              'GOOGLE_CLOUD_API_KEY="CI_COMPILE_ONLY_NOT_A_REAL_KEY"' \
+              'GOOGLE_CLOUD_PROJECT_ID="ci-compile-only-unused-project"' \
+              'GEMINI_AI_API_KEY="CI_COMPILE_ONLY_NOT_A_REAL_KEY"'
+          } > local.properties
 
       - name: Analyze
         run: ./gradlew sonar -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }} -Dsonar.organization=f-lab-edu-1 -Dsonar.host.url=https://sonarcloud.io -Dsonar.token=${{ secrets.SECRET_SONARQUBE }} -Dsonar.gradle.skipCompile=true
         env:
           SONAR_TOKEN: ${{ secrets.SECRET_SONARQUBE }}
-
-          

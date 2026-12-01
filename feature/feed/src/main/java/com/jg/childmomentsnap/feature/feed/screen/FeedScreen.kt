@@ -105,6 +105,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.repeatOnLifecycle
 import com.jg.childmomentsnap.core.ui.theme.Amber500
 import com.jg.childmomentsnap.core.ui.theme.Rose400
@@ -115,7 +116,10 @@ internal fun FeedRoute(
     viewModel: FeedViewModel = hiltViewModel(),
     onNavigateToDetail: (Long) -> Unit,
     onNavigateToWrite: (LocalDate) -> Unit,
-    onNavigateToCamera: () -> Unit
+    onNavigateToCamera: () -> Unit,
+    savedDate: String? = null,
+    onSavedDateConsumed: () -> Unit = {},
+    onSelectedDateChanged: (LocalDate) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -132,8 +136,24 @@ internal fun FeedRoute(
         }
     }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshCurrentDate()
+    }
+
+    LaunchedEffect(savedDate) {
+        savedDate?.let { value ->
+            val date = runCatching { LocalDate.parse(value) }.getOrNull()
+            if (date != null) viewModel.showSavedDiaryDate(date)
+            onSavedDateConsumed()
+        }
+    }
+    LaunchedEffect(uiState.selectedDate) {
+        onSelectedDateChanged(uiState.selectedDate ?: LocalDate.now())
+    }
+
     FeedScreen(
         uiState = uiState,
+        onWriteDiary = { onNavigateToWrite(uiState.selectedDate ?: LocalDate.now()) },
         onDateClick = viewModel::onDateClick,
         onToggleCalendar = viewModel::toggleCalendarExpansion,
         onToggleFavorite = viewModel::toggleFavorite,
@@ -151,6 +171,7 @@ internal fun FeedRoute(
 @Composable
 private fun FeedScreen(
     uiState: FeedUiState,
+    onWriteDiary: () -> Unit,
     onDateClick: (LocalDate) -> Unit,
     onToggleCalendar: () -> Unit,
     onToggleFavorite: (id: Long, isFavorite: Boolean) -> Unit,
@@ -208,6 +229,13 @@ private fun FeedScreen(
                         color = Amber800,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
                     )
+                }
+
+                TextButton(
+                    onClick = onWriteDiary,
+                    modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp)
+                ) {
+                    Text(stringResource(FeedR.string.write_diary_for_selected_date))
                 }
 
                 // 3. 피드 영역: 검색 모드일 때는 searchResults, 아니면 feedList
@@ -699,24 +727,26 @@ fun MomentFeedItem(
                 onFeedDeletedClick = onFeedDeletedClick
             )
 
-            // 2. 이미지 영역
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 5f) // 감성적인 세로 비율
-                    .padding(horizontal = 12.dp)
-                    .clip(MomentsShapes.large) // 32.dp 곡률 적용
-                    .background(Stone100)
-            ) {
-                //  - 플레이스홀더 아이콘
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
+            if (moment.imagePath.isNotBlank()) {
+                // 2. 이미지 영역
+                Box(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(48.dp),
-                    tint = Stone200
-                )
+                        .fillMaxWidth()
+                        .aspectRatio(4f / 5f) // 감성적인 세로 비율
+                        .padding(horizontal = 12.dp)
+                        .clip(MomentsShapes.large) // 32.dp 곡률 적용
+                        .background(Stone100)
+                ) {
+                    //  - 플레이스홀더 아이콘
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(48.dp),
+                        tint = Stone200
+                    )
+                }
             }
 
             // 3. 콘텐츠 영역 (태그, 일기 본문)
@@ -1074,6 +1104,7 @@ private fun FeedScreenLoadedPreview() {
                 weeklyDays = (0..6).map { LocalDate.now().minusDays(3).plusDays(it.toLong()) },
                 isCalendarExpanded = false
             ),
+            onWriteDiary = {},
             onDateClick = {},
             onToggleCalendar = {},
             onToggleFavorite = { _, _ -> },

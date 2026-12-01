@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -41,9 +43,10 @@ class FeedViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
 
+    private var diaryLoadJob: Job? = null
+
     init {
         loadDiariesForMonthCalendar(YearMonth.now())
-        loadDiaryForDay(LocalDate.now())
         observerSearchQuery()
     }
 
@@ -60,10 +63,22 @@ class FeedViewModel @Inject constructor(
         updateWeeklyDays(_uiState.value.selectedDate ?: LocalDate.now())
     }
 
+    fun refreshCurrentDate() {
+        loadDiaryForDay(_uiState.value.selectedDate ?: LocalDate.now())
+    }
+
+    fun showSavedDiaryDate(date: LocalDate) {
+        toggleSearchMode(false)
+        loadDiariesForMonthCalendar(YearMonth.from(date))
+        onDateClick(date)
+    }
+
     private fun loadDiaryForDay(date: LocalDate) {
-        viewModelScope.launch {
+        diaryLoadJob?.cancel()
+        diaryLoadJob = viewModelScope.launch {
             when (val result = getDiariesByDateUseCase.invoke(date = date)) {
                 is DomainResult.Success -> {
+                    coroutineContext.ensureActive()
                     _uiState.update { current ->
                         current.copy(
                             feedList = result.data

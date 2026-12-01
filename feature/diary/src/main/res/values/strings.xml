@@ -1,0 +1,13 @@
+<resources>
+    <string name="diary_back">뒤로가기</string>
+    <string name="diary_content_label">일기 내용</string>
+    <string name="diary_content_placeholder">아이와 보낸 오늘을 기록해 보세요.</string>
+    <string name="diary_save">저장하기</string>
+    <string name="diary_saving">저장 중…</string>
+    <string name="diary_empty_content">일기 내용을 입력해 주세요.</string>
+    <string name="diary_save_failed">일기를 저장하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="diary_discard_title">작성을 그만둘까요?</string>
+    <string name="diary_discard_message">저장하지 않은 내용이 사라집니다.</string>
+    <string name="diary_discard">내용 버리기</string>
+    <string name="diary_keep_editing">계속 작성하기</string>
+</resources>
