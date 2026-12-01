@@ -1,5 +1,6 @@
 package com.jg.childmomentsnap.core.domain.usecase
 
+import com.jg.childmomentsnap.core.common.result.safeRunCatching
 import com.jg.childmomentsnap.core.domain.repository.PhotoRepository
 import com.jg.childmomentsnap.core.domain.repository.VoiceRepository
 import com.jg.childmomentsnap.core.model.MomentData
@@ -12,22 +13,17 @@ class ProcessMomentUseCase @Inject constructor(
     private val photoRepository: PhotoRepository,
     private val voiceRepository: VoiceRepository
 ) {
-    suspend operator fun invoke(imageBytes: ByteArray, voiceFile: File): Result<MomentData> = coroutineScope {
-        try {
-            val analysisDeferred = async { photoRepository.analyzeImage(imageBytes) }
-            val transcriptionDeferred = async { voiceRepository.transcribe(voiceFile) }
+    // async 실패는 coroutineScope 자체를 실패시키므로 scope 바깥에서 잡아야 Result로 전달된다.
+    suspend operator fun invoke(imageBytes: ByteArray, voiceFile: File): Result<MomentData> =
+        safeRunCatching {
+            coroutineScope {
+                val analysis = async { photoRepository.analyzeImage(imageBytes) }
+                val transcription = async { voiceRepository.transcribe(voiceFile) }
 
-            val analysis = analysisDeferred.await()
-            val transcription = transcriptionDeferred.await()
-
-            Result.success(
                 MomentData(
-                    analysis = analysis,
-                    transcription = transcription
+                    analysis = analysis.await(),
+                    transcription = transcription.await()
                 )
-            )
-        } catch (e: Exception) {
-            Result.failure(e)
+            }
         }
-    }
 }

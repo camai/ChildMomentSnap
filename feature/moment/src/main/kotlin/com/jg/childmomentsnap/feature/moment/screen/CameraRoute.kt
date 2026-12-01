@@ -9,7 +9,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,9 +24,6 @@ import com.jg.childmomentsnap.core.ui.permissions.AppPermissions
 import com.jg.childmomentsnap.feature.moment.model.CameraUiEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import com.jg.childmomentsnap.core.model.VisionAnalysis
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 
 /**
@@ -38,7 +34,7 @@ import kotlinx.coroutines.withContext
  *
  * @param onBackClick 뒤로 이동 콜백
  * @param onNavigateUp 뒤로 이동 콜백
- * @param onNavigateToRecording 이미지 확정 후 RecordingScreen으로 이동하는 콜백 (imageUri, visionAnalysisContent)
+ * @param onNavigateToRecording 이미지 확정 후 RecordingScreen으로 이동하는 콜백 (imageUri)
  * @param modifier 스타일링을 위한 Modifier
  * @param viewModel 카메라 ViewModel 인스턴스
  */
@@ -46,7 +42,7 @@ import kotlinx.coroutines.withContext
 internal fun CameraRoute(
     onBackClick: () -> Unit,
     onNavigateUp: () -> Unit,
-    onNavigateToRecording: (imageUri: String, visionAnalysisContent: String, visionAnalysis: VisionAnalysis) -> Unit,
+    onNavigateToRecording: (imageUri: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CameraViewModel = hiltViewModel()
 ) {
@@ -63,24 +59,6 @@ internal fun CameraRoute(
         val hasAllVoicePermissions =
             context.hasAllPermissions(AppPermissions.Groups.getVoicePermissions())
         viewModel.updatePermissionState(hasAllCameraPermissions, hasAllVoicePermissions)
-    }
-
-    // 이미지 바이트 로드
-    val imageBytes: ByteArray? by produceState<ByteArray?>(
-        initialValue = null,
-        key1 = uiState.capturedImageUri,
-        key2 = uiState.selectedImageUri
-    ) {
-        val uri = uiState.selectedImageUri ?: uiState.capturedImageUri
-        value = if (uri != null) {
-            withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                    inputStream.readBytes()
-                }
-            }
-        } else {
-            null
-        }
     }
 
     // 앱이 포그라운드로 돌아올 때 권한 재확인
@@ -131,9 +109,6 @@ internal fun CameraRoute(
                     is CameraUiEffect.ShowError -> {
                         Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                     }
-                    is CameraUiEffect.NavigateToRecording -> {
-                        onNavigateToRecording(effect.imageUri, effect.visionAnalysisContent, effect.visionAnalysis)
-                    }
                 }
             }
     }
@@ -158,11 +133,7 @@ internal fun CameraRoute(
             onImageSelected = viewModel::onImageSelected,
             onDismissGalleryPicker = viewModel::dismissGalleryPicker,
             onConfirmImage = {
-                // 갤러리에서 선택한 이미지 확정 -> AI 분석 시작
-                val imageUri = uiState.selectedImageUri?.toString()
-                if (imageUri != null && imageBytes != null) {
-                    viewModel.generatePhotoDiary(imageBytes!!, imageUri)
-                }
+                uiState.selectedImageUri?.let { onNavigateToRecording(it.toString()) }
             },
             onCancelImage = viewModel::cancelSelectedImage,
             onClearError = viewModel::clearError,
@@ -170,19 +141,12 @@ internal fun CameraRoute(
             onPhotoCaptured = viewModel::onPhotoCaptured,
             onCaptureComplete = viewModel::onCaptureComplete,
             onConfirmCapturedImage = {
-                // 촬영한 이미지 확정 -> AI 분석 시작
-                val imageUri = uiState.capturedImageUri?.toString()
-                if (imageUri != null && imageBytes != null) {
-                    viewModel.generatePhotoDiary(imageBytes!!, imageUri)
-                }
+                uiState.capturedImageUri?.let { onNavigateToRecording(it.toString()) }
             },
             onRetakeCapturedPhoto = viewModel::retakeCapturedPhoto,
             onConfirmVoiceRecording = {
-                // VoiceRecording 확인 -> AI 분석 시작
-                val imageUri = (uiState.selectedImageUri ?: uiState.capturedImageUri)?.toString()
-                if (imageUri != null && imageBytes != null) {
-                    viewModel.generatePhotoDiary(imageBytes!!, imageUri)
-                }
+                (uiState.selectedImageUri ?: uiState.capturedImageUri)
+                    ?.let { onNavigateToRecording(it.toString()) }
             },
             onSkipVoiceRecording = {
                 // 음성 녹음 스킵 -> 바로 완료

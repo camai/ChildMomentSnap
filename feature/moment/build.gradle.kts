@@ -5,6 +5,7 @@ plugins {
 
 android {
     namespace = "com.jg.childmomentsnap.feature.moment"
+    testOptions.unitTests.isIncludeAndroidResources = true
     packaging {
         resources {
             excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
@@ -30,6 +31,12 @@ dependencies {
     implementation(libs.google.cloud.speech)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

@@ -12,4 +12,8 @@ class ApiKeyProviderImpl @Inject constructor() : ApiKeyProvider {
     override fun getGeminiApiKey(): String {
         return BuildConfig.GEMINI_AI_API_KEY
     }
+
+    override fun getGeminiModel(): String {
+        return BuildConfig.GEMINI_MODEL.ifBlank { super.getGeminiModel() }
+    }
 }

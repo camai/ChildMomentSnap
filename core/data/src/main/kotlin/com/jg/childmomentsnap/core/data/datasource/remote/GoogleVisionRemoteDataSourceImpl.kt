@@ -2,6 +2,7 @@ package com.jg.childmomentsnap.core.data.datasource.remote
 
 import com.jg.childmomentsnap.core.common.provider.ApiKeyProvider
 import com.jg.childmomentsnap.core.network.api.GoogleVisionApiService
+import com.jg.childmomentsnap.core.network.api.withHttpStatus
 import com.jg.childmomentsnap.core.network.model.vision.VisionRequestDto
 import com.jg.childmomentsnap.core.network.model.vision.VisionResponseDto
 import javax.inject.Inject
@@ -12,5 +13,7 @@ class GoogleVisionRemoteDataSourceImpl @Inject constructor(
 ) : GoogleVisionRemoteDataSource {
 
     override suspend fun analyzeImage(request: VisionRequestDto): VisionResponseDto =
-        googleVisionApiService.analyzeImage(apiKeyProvider.getVisionApiKey(), request)
+        withHttpStatus {
+            googleVisionApiService.analyzeImage(apiKeyProvider.getVisionApiKey(), request)
+        }
 }

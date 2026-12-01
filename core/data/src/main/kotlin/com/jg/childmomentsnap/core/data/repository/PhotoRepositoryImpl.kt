@@ -33,13 +33,11 @@ class PhotoRepositoryImpl @Inject constructor(
         )
 
         val response = remoteDataSource.analyzeImage(request)
-        val analysis = response.toDomain()
 
-        if (analysis.errorMessage != null) {
-            throw IllegalStateException("Vision API error: ${analysis.errorMessage}")
-        }
+        // 오류 메시지가 비어 있어도 실패이며, 서버 응답 원문은 예외에 담지 않는다.
+        check(response.responses.none { it.error != null }) { "Vision API returned an error" }
 
-        return analysis
+        return response.toDomain()
     }
 }
 

@@ -37,12 +37,10 @@ internal object NetworkModule {
     fun provideOkHttpClient(
         appInfoProvider: AppInfoProvider
     ): OkHttpClient {
+        // URL의 API 키와 본문의 사진·음성·일기가 로그에 남으므로 debug에서도 켜지 않는다.
+        // BASIC도 URL을 기록하므로 쓰지 않는다.
         val logger = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BODY
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
+            level = HttpLoggingInterceptor.Level.NONE
         }
 
         val authInterceptor = Interceptor { chain ->

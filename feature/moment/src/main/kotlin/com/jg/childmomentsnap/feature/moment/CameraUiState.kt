@@ -3,7 +3,6 @@ package com.jg.childmomentsnap.feature.moment
 import android.net.Uri
 import androidx.camera.core.CameraSelector
 import androidx.compose.runtime.Stable
-import com.jg.childmomentsnap.core.model.VisionAnalysis
 
 /**
  * 카메라 화면의 UI 상태
@@ -23,9 +22,6 @@ data class CameraUiState(
     val showGalleryPicker: Boolean = false,
     val showCapturedImageDialog: Boolean = false,
     val showVoiceRecordingDialog: Boolean = false,
-    val isProcessingImage: Boolean = false,
-    val visionAnalysis: VisionAnalysis? = null,
-    val visionAnalysisContent: String? = null,
 )
 
 /**

@@ -20,4 +20,5 @@ dependencies {
     implementation(projects.core.network)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.retrofit)
 }

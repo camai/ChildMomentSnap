@@ -19,7 +19,7 @@
     <string name="feature_moment_captured_photo_title">촬영된 사진</string>
     <string name="feature_moment_ai_analyzing_photo">AI가 사진을 분석하고 있습니다...</string>
     <string name="feature_moment_use_this_photo">이 사진을 사용하시겠습니까?</string>
-    <string name="feature_moment_ai_analysis_description">AI가 사진을 분석하여 감정과 상황을 파악한 후\n일기 작성을 도와드릴게요.</string>
+    <string name="feature_moment_ai_analysis_description">다음 화면에서 이야기를 말하거나 적으면\nAI가 사진과 함께 일기 초안을 만들어 드려요.</string>
     <string name="feature_moment_retake_photo">다시 촬영</string>
     
     <!-- Camera Permissions -->
@@ -66,9 +66,13 @@
     <string name="feature_moment_error_playback_error">재생 중 오류가 발생했습니다.</string>
     <string name="feature_moment_error_playback_stop_failed">재생 정지 중 오류가 발생했습니다.</string>
     <string name="feature_moment_error_reset_failed">리셋 중 오류가 발생했습니다.</string>
-    <string name="feature_moment_error_image_path_not_set">이미지 파일이 손상 되었습니다. 다시 촬영해주세요.</string>
-    <string name="feature_moment_error_photo_diary">AI 일기 생성에 실패 하였습니다.</string>
-    <string name="feature_moment_error_diary_save_failed">일기 저장에 실패했습니다.</string>
+    <string name="feature_moment_error_image_path_not_set">사진을 불러오지 못했어요. 다시 시도하거나 사진을 다시 선택해 주세요.</string>
+    <string name="feature_moment_error_photo_diary">일기를 만들지 못했어요. 다시 시도하거나 직접 작성해 주세요.</string>
+    <string name="feature_moment_error_photo_diary_timeout">시간이 오래 걸려 멈췄어요. 다시 시도하거나 직접 작성해 주세요.</string>
+    <string name="feature_moment_error_photo_diary_network">인터넷 연결을 확인한 뒤 다시 시도해 주세요. 직접 작성할 수도 있어요.</string>
+    <string name="feature_moment_error_photo_diary_busy">지금은 요청이 많아요. 잠시 후 다시 시도하거나 직접 작성해 주세요.</string>
+    <string name="feature_moment_error_empty_content">일기 내용을 입력해 주세요.</string>
+    <string name="feature_moment_error_diary_save_failed">일기를 저장하지 못했어요. 내용은 그대로 있으니 다시 시도해 주세요.</string>
 
     <!-- Recording Screen -->
     <string name="feature_moment_recording_screen_photo_description">촬영된 사진</string>
@@ -76,12 +80,27 @@
     <string name="feature_moment_recording_screen_title_playing">남겨주신 목소리를 듣고 있어요</string>
     <string name="feature_moment_recording_screen_title_stopped">멋진 이야기가 완성되었네요!</string>
     <string name="feature_moment_recording_screen_title_default">이 순간에 대해 들려주세요</string>
-    <string name="feature_moment_recording_screen_subtitle">분석된 결과를 바탕으로 자유롭게 기록해보세요</string>
+    <string name="feature_moment_recording_screen_subtitle">이야기가 없어도 사진만으로 일기를 만들 수 있어요</string>
     <string name="feature_moment_recording_screen_stt_placeholder">목소리를 들려주시거나\n직접 이야기를 적어주세요</string>
     <string name="feature_moment_recording_screen_action_reset">리셋</string>
     <string name="feature_moment_recording_screen_action_main">메인 액션</string>
     <string name="feature_moment_recording_screen_action_stop">정지</string>
     <string name="feature_moment_recording_screen_button_completed">이대로 AI 일기 만들기</string>
+    <string name="feature_moment_generating">AI가 일기를 쓰고 있어요</string>
+    <string name="feature_moment_generate_retry">AI 일기 다시 만들기</string>
+    <string name="feature_moment_voice_finalizing">음성을 정리하고 있어요</string>
+    <string name="feature_moment_stop_voice_first">음성 입력을 멈추면 만들 수 있어요</string>
+    <string name="feature_moment_write_manually">직접 작성하기</string>
+    <string name="feature_moment_review_title">일기 확인</string>
+    <string name="feature_moment_review_guide">일기를 확인해 주세요</string>
+    <string name="feature_moment_review_subtitle">저장하기 전에 자유롭게 고칠 수 있어요</string>
+    <string name="feature_moment_review_placeholder">오늘의 이야기를 직접 적어주세요</string>
+    <string name="feature_moment_save">저장하기</string>
+    <string name="feature_moment_saving">저장하고 있어요</string>
+    <string name="feature_moment_discard_title">작성을 그만둘까요?</string>
+    <string name="feature_moment_discard_message">저장하지 않은 내용이 사라집니다.</string>
+    <string name="feature_moment_discard_confirm">내용 버리기</string>
+    <string name="feature_moment_discard_dismiss">계속 작성하기</string>
     <string name="feature_moment_recording_permission_title">목소리 기록 권한 요청</string>
     <string name="feature_moment_recording_permission_message">아이의 생생한 목소리를 담으려면 녹음 권한이 필요합니다.\n권한이 없어도 텍스트로 기록할 수 있습니다.</string>
     <string name="feature_moment_recording_permission_confirm">권한 허용하기</string>

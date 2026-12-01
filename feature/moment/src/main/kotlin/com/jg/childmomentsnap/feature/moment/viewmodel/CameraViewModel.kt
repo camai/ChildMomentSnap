@@ -4,17 +4,11 @@ import android.net.Uri
 import androidx.camera.core.CameraSelector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jg.childmomentsnap.core.common.result.DomainResult
-import com.jg.childmomentsnap.core.domain.repository.PhotoRepository
-import com.jg.childmomentsnap.core.domain.usecase.GeneratePhotoDiaryUseCase
 import com.jg.childmomentsnap.feature.moment.CameraState
 import com.jg.childmomentsnap.feature.moment.CameraUiState
 import com.jg.childmomentsnap.feature.moment.PermissionState
 import com.jg.childmomentsnap.feature.moment.model.CameraUiEffect
-import com.jg.childmomentsnap.feature.moment.model.VoiceRecordingError
-import com.jg.childmomentsnap.feature.moment.model.VoiceRecordingUiEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +16,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -31,10 +24,7 @@ import javax.inject.Inject
  * Android 의존성 없이 카메라 관련 모든 상태를 관리
  */
 @HiltViewModel
-class CameraViewModel @Inject constructor(
-    private val photoRepository: PhotoRepository,
-    private val generatePhotoDiaryUseCase: GeneratePhotoDiaryUseCase
-) : ViewModel() {
+class CameraViewModel @Inject constructor() : ViewModel() {
 
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
@@ -251,47 +241,12 @@ class CameraViewModel @Inject constructor(
     }
 
     /**
-     * AI 분석을 실행하고 성공 시 RecordingScreen으로 이동하는 이벤트 발생
-     */
-    fun generatePhotoDiary(imageBytes: ByteArray, imageUri: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { it.copy(isProcessingImage = true) }
-
-            when (val result = generatePhotoDiaryUseCase(imageBytes)) {
-                is DomainResult.Success -> {
-                    withContext(Dispatchers.Main) {
-                        _uiEffect.emit(
-                            CameraUiEffect.NavigateToRecording(
-                                imageUri = imageUri,
-                                visionAnalysisContent = result.data.content,
-                                visionAnalysis = result.data.visionAnalysis
-                            )
-                        )
-                    }
-                }
-
-                is DomainResult.Fail -> {
-                    withContext(Dispatchers.Main) {
-                        _uiState.update { currentState ->
-                            currentState.copy(
-                                isProcessingImage = false
-                            )
-                        }
-                        _uiEffect.emit(CameraUiEffect.ShowError("이미지를 분석하는 중 오류가 발생했습니다: ${result.error}"))
-                    }
-                }
-            }
-        }
-    }
-
-    /**
      * 선택된 이미지를 취소하고 카메라로 돌아감
      */
     fun cancelSelectedImage() {
         _uiState.update { currentState ->
             currentState.copy(
-                selectedImageUri = null,
-                isProcessingImage = false
+                selectedImageUri = null
             )
         }
     }
@@ -306,35 +261,7 @@ class CameraViewModel @Inject constructor(
     }
 
     /**
-     * 촬영된 이미지에 대한 AI 분석 시작
-     */
-    fun startAnalysis(imageBytes: ByteArray) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessingImage = true, visionAnalysis = null) }
-            try {
-                val analysis = photoRepository.analyzeImage(imageBytes)
-
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        isProcessingImage = false,
-                        visionAnalysis = analysis
-                    )
-                }
-
-            } catch (e: Exception) {
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        isProcessingImage = false
-                    )
-                }
-                _uiEffect.emit(CameraUiEffect.ShowError("이미지를 분석하는 중 오류가 발생했습니다: ${e.message}"))
-            }
-        }
-    }
-
-    /**
      * 촬영된 사진 사용을 확인
-     * (기존 다이얼로그 로직은 유지하되, 새로운 흐름에서는 startAnalysis를 직접 호출하여 사용됨)
      */
     fun confirmCapturedImage() {
         _uiState.update { currentState ->
@@ -354,7 +281,6 @@ class CameraViewModel @Inject constructor(
             currentState.copy(
                 capturedImageUri = null,
                 showCapturedImageDialog = false,
-                visionAnalysis = null, // 분석 결과 초기화
                 showVoiceRecordingDialog = false
             )
         }
@@ -383,85 +309,6 @@ class CameraViewModel @Inject constructor(
     }
 
     /**
-     * 음성 녹음을 확인하고 BottomSheet 표시
-     */
-    fun confirmVoiceRecording(imageBytes: ByteArray) {
-        // 음성 권한이 허용되어 있는지 확인
-        if (_uiState.value.voicePermissionState == PermissionState.Granted) {
-            // 권한이 있으면 다이얼로그 닫고 BottomSheet 표시는 VoiceRecordingViewModel에서 처리
-            _uiState.update { currentState ->
-                currentState.copy(showVoiceRecordingDialog = false)
-            }
-            // TODO: VoiceRecordingViewModel의 showVoiceRecordingBottomSheet 호출 필요
-        } else {
-            // 권한이 없으면 다이얼로그에서 권한 요청 처리
-            // ConfirmStartRecordingDialog에서 권한 요청을 처리하므로 다이얼로그 유지
-        }
-    }
-
-    /**
-     * 음성 녹음 건너뛰기 - 이미지만으로 AI API 호출
-     */
-    fun skipVoiceRecording(imageBytes: ByteArray) {
-        _uiState.update { currentState ->
-            currentState.copy(
-                showVoiceRecordingDialog = false,
-                showCapturedImageDialog = false,
-                capturedImageUri = null
-            )
-        }
-        processImageWithoutVoice(imageBytes)
-    }
-
-    /**
-     * 음성 녹음 완료 후 콜백 처리
-     */
-    fun onVoiceRecordingCompleted(imageBytes: ByteArray, voiceFilePath: String?) {
-        _uiState.update { currentState ->
-            currentState.copy(
-                showCapturedImageDialog = false,
-                capturedImageUri = null
-            )
-        }
-        processImageWithVoice(imageBytes, voiceFilePath)
-    }
-
-    /**
-     * 음성과 함께 이미지 처리 (AI API 호출)
-     */
-    private fun processImageWithVoice(imageBytes: ByteArray, voiceFilePath: String?) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(isProcessingImage = true)
-            }
-            try {
-                // TODO: 음성 파일도 함께 API에 전달
-                val analysis = photoRepository.analyzeImage(imageBytes)
-
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        isProcessingImage = false,
-                        visionAnalysis = analysis
-                    )
-                }
-
-            } catch (e: Exception) {
-                _uiState.update { currentState ->
-                    currentState.copy(isProcessingImage = false)
-                }
-                _uiEffect.emit(CameraUiEffect.ShowError("이미지를 처리하는 중 오류가 발생했습니다: ${e.message}"))
-            }
-        }
-    }
-
-    /**
-     * 음성 없이 이미지만 처리 (AI API 호출)
-     */
-    private fun processImageWithoutVoice(imageBytes: ByteArray) {
-        processImageWithVoice(imageBytes, null)
-    }
-
-    /**
      * 카메라 상태를 대기 상태로 초기화
      */
     fun resetCameraState() {
@@ -474,9 +321,7 @@ class CameraViewModel @Inject constructor(
                 selectedImageUri = null,
                 showGalleryPicker = false,
                 showCapturedImageDialog = false,
-                showVoiceRecordingDialog = false,
-                isProcessingImage = false,
-                visionAnalysis = null
+                showVoiceRecordingDialog = false
             )
         }
     }

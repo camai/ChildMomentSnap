@@ -44,6 +44,18 @@ enum class VoiceRecordingError {
     /** AI 일기 생성 실패 */
     PHOTO_DIARY_GENERATION_FAILED,
 
+    /** AI 일기 생성 제한 시간 초과 */
+    PHOTO_DIARY_GENERATION_TIMEOUT,
+
+    /** AI 일기 생성 중 네트워크 오류 */
+    PHOTO_DIARY_GENERATION_NETWORK,
+
+    /** AI 서버 요청 한도 초과 */
+    PHOTO_DIARY_GENERATION_BUSY,
+
+    /** 저장할 본문이 비어 있음 */
+    EMPTY_CONTENT,
+
     /** 다이어리 저장 실패 */
     DIARY_SAVE_FAILED
 }

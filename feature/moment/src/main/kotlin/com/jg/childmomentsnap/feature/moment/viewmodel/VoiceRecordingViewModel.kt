@@ -1,24 +1,27 @@
 package com.jg.childmomentsnap.feature.moment.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.DomainResult
-import com.jg.childmomentsnap.core.domain.usecase.ProcessMomentUseCase
+import com.jg.childmomentsnap.core.domain.usecase.GenerateDiaryError
+import com.jg.childmomentsnap.core.domain.usecase.GeneratePhotoDiaryUseCase
 import com.jg.childmomentsnap.core.domain.usecase.WriteDiaryUseCase
 import com.jg.childmomentsnap.core.model.Diary
 import com.jg.childmomentsnap.core.model.VisionAnalysis
 import com.jg.childmomentsnap.core.model.VisionLikelihood
 import com.jg.childmomentsnap.core.common.util.DateUtils
 import com.jg.childmomentsnap.core.model.EmotionKey
+import com.jg.childmomentsnap.feature.moment.DiaryStep
 import com.jg.childmomentsnap.feature.moment.RecordingState
 import com.jg.childmomentsnap.feature.moment.VoiceRecordingUiState
 import com.jg.childmomentsnap.feature.moment.model.VoiceRecordingError
 import com.jg.childmomentsnap.feature.moment.model.VoiceRecordingUiEffect
+import com.jg.childmomentsnap.feature.moment.util.MomentImageLoader
 import com.jg.childmomentsnap.feature.moment.util.VoicePlayer
 import com.jg.childmomentsnap.feature.moment.util.VoiceRecorder
-import com.jg.childmomentsnap.feature.moment.R
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,17 +34,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+import kotlin.time.TimeSource
 
 private const val MAX_AMPLITUDE_HISTORY = 40
 private val MAX_MEDIA_RECORDER_AMPLITUDE = Short.MAX_VALUE.toFloat()
 
+// Navigation 인자(imageUri)도 같은 SavedStateHandle에 들어가므로 접두사로 구분한다.
+private const val KEY_STEP = "moment_step"
+private const val KEY_STORY = "moment_story"
+private const val KEY_CONTENT = "moment_content"
+private const val KEY_EMOTIONS = "moment_emotions"
+private const val KEY_SAVED = "moment_saved"
+
 /**
- * 음성 녹음 기능 전용 ViewModel
+ * 사진 일기 작성 ViewModel
  *
- * 단일 책임 원칙에 따라 음성 녹음과 관련된 기능만을 담당합니다.
+ * - 사진과 이야기(음성 전사·텍스트)를 함께 보내 초안 생성
+ * - 초안 편집과 저장 (생성 후 자동 저장하지 않음)
  * - 녹음 제어 (시작, 일시정지, 재개, 정지)
  * - 재생 제어
  * - 파일 관리
@@ -50,19 +60,24 @@ private val MAX_MEDIA_RECORDER_AMPLITUDE = Short.MAX_VALUE.toFloat()
  */
 @HiltViewModel
 class VoiceRecordingViewModel @Inject constructor(
-    private val processMomentUseCase: ProcessMomentUseCase,
+    private val savedStateHandle: SavedStateHandle,
+    private val generatePhotoDiaryUseCase: GeneratePhotoDiaryUseCase,
     private val writeDiaryUseCase: WriteDiaryUseCase,
+    private val imageLoader: MomentImageLoader,
     private val voiceRecorder: VoiceRecorder,
     private val voicePlayer: VoicePlayer
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(VoiceRecordingUiState())
+    private val _uiState = MutableStateFlow(restoreState())
     val uiState: StateFlow<VoiceRecordingUiState> = _uiState.asStateFlow()
 
     private val _uiEffect = MutableSharedFlow<VoiceRecordingUiEffect>(extraBufferCapacity = 1)
     val uiEffect = _uiEffect.asSharedFlow()
 
-    private var imageBytes: ByteArray? = null
+    private var generationJob: Job? = null
+
+    // 취소된 요청이 늦게 끝나도 새 요청의 상태를 건드리지 않게 구분한다.
+    private var generationId = 0
     private var sttTimerJob: Job? = null
 
     init {
@@ -100,24 +115,31 @@ class VoiceRecordingViewModel @Inject constructor(
         }
     }
 
-    fun initialize(
-        visionAnalysisContent: String?,
-        visionAnalysis: VisionAnalysis,
-        uri: String,
-        filePath: String
-    ) {
-        val emotionChips = getEmotionChips(visionAnalysis)
-        _uiState.update {
-            it.copy(
-                editedContent = visionAnalysisContent,
-                visionAnalysis = visionAnalysis,
-                imageUri = uri,
-                recordingFilePath = filePath,
-                emotionChips = emotionChips
-            )
-        }
+    private fun restoreState() = VoiceRecordingUiState(
+        step = savedStateHandle.get<String>(KEY_STEP)?.let(DiaryStep::valueOf) ?: DiaryStep.INPUT,
+        story = savedStateHandle.get<String>(KEY_STORY).orEmpty(),
+        editedContent = savedStateHandle.get<String>(KEY_CONTENT).orEmpty(),
+        emotionChips = savedStateHandle.get<ArrayList<String>>(KEY_EMOTIONS).orEmpty()
+            .map(EmotionKey::valueOf),
+        isSaved = savedStateHandle.get<Boolean>(KEY_SAVED) ?: false
+    )
+
+    /** 프로세스가 종료돼도 남아야 하는 값을 바꿀 때 쓴다. */
+    private fun updateDraft(transform: (VoiceRecordingUiState) -> VoiceRecordingUiState) {
+        _uiState.update(transform)
+        val state = _uiState.value
+        savedStateHandle[KEY_STEP] = state.step.name
+        savedStateHandle[KEY_STORY] = state.story
+        savedStateHandle[KEY_CONTENT] = state.editedContent
+        savedStateHandle[KEY_EMOTIONS] = ArrayList(state.emotionChips.map { it.name })
+        savedStateHandle[KEY_SAVED] = state.isSaved
     }
-    
+
+    /** 화면 재진입·회전 때 다시 불려도 작성 중인 내용은 바꾸지 않는다. */
+    fun initialize(uri: String, filePath: String) {
+        _uiState.update { it.copy(imageUri = uri, recordingFilePath = filePath) }
+    }
+
     private fun getEmotionChips(visionAnalysis: VisionAnalysis): List<EmotionKey> {
         return visionAnalysis.faces.flatMap { face ->
             buildList {
@@ -132,24 +154,161 @@ class VoiceRecordingViewModel @Inject constructor(
     private fun VisionLikelihood.isPositive(): Boolean =
         this == VisionLikelihood.LIKELY || this == VisionLikelihood.VERY_LIKELY || this == VisionLikelihood.POSSIBLE
 
-    fun updateEditedContent(content: String) {
-        _uiState.update { it.copy(editedContent = content) }
+    fun updateContent(content: String) {
+        val current = _uiState.value
+        if (current.isProcessing || current.isSaved) return
+        updateDraft {
+            when (it.step) {
+                DiaryStep.INPUT -> it.copy(story = content, error = null)
+                DiaryStep.REVIEW -> it.copy(editedContent = content, error = null)
+            }
+        }
     }
 
     /**
-     * STT 인식 결과를 기존 텍스트 뒤에 이어붙임
+     * STT 인식 결과를 AI에 보낼 이야기 뒤에 이어붙임. 검토 중인 본문에는 붙이지 않는다.
      */
     fun appendSttResult(recognizedText: String) {
-        if (recognizedText.isBlank()) return
-        _uiState.update { currentState ->
-            val currentContent = currentState.editedContent.orEmpty()
-            val newContent = if (currentContent.isEmpty()) {
-                recognizedText
-            } else {
-                "$currentContent$recognizedText"
-            }
-            currentState.copy(editedContent = newContent)
+        val current = _uiState.value
+        if (recognizedText.isBlank() || current.step != DiaryStep.INPUT || current.isProcessing) return
+        updateDraft {
+            val separator = if (it.story.isEmpty() || it.story.last().isWhitespace()) "" else " "
+            it.copy(story = it.story + separator + recognizedText, error = null)
         }
+    }
+
+    /** 사진과 현재 이야기를 함께 보내 초안을 만든다. 이야기가 없으면 사진만 보낸다. */
+    fun generateDiary() {
+        val current = _uiState.value
+        if (
+            current.step != DiaryStep.INPUT ||
+            current.isProcessing ||
+            current.recordingState == RecordingState.RECODING
+        ) return
+
+        val imageUri = current.imageUri
+        if (imageUri.isNullOrBlank()) {
+            showError(VoiceRecordingError.IMAGE_FILE_PATH_NOT_SET)
+            return
+        }
+
+        val requestId = ++generationId
+        _uiState.update {
+            it.copy(isGenerating = true, error = null, generationDurationMs = null)
+        }
+        generationJob = viewModelScope.launch {
+            val startedAt = TimeSource.Monotonic.markNow()
+            try {
+                val result = imageLoader.load(imageUri)
+                    ?.let { generatePhotoDiaryUseCase(it, current.story) }
+                if (requestId != generationId) return@launch
+
+                when (result) {
+                    null -> showError(VoiceRecordingError.IMAGE_FILE_PATH_NOT_SET)
+                    is DomainResult.Success -> updateDraft {
+                        it.copy(
+                            step = DiaryStep.REVIEW,
+                            editedContent = result.data.content,
+                            emotionChips = getEmotionChips(result.data.visionAnalysis)
+                        )
+                    }
+                    is DomainResult.Fail -> showError(result.error.toRecordingError())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (requestId == generationId) {
+                    showError(VoiceRecordingError.PHOTO_DIARY_GENERATION_FAILED)
+                }
+            } finally {
+                if (requestId == generationId) {
+                    _uiState.update {
+                        it.copy(
+                            isGenerating = false,
+                            generationDurationMs = startedAt.elapsedNow().inWholeMilliseconds
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelGeneration() {
+        if (!_uiState.value.isGenerating) return
+        generationId++
+        generationJob?.cancel()
+        generationJob = null
+        // 코루틴이 시작되기 전에 취소되면 finally가 실행되지 않으므로 여기서 해제한다.
+        _uiState.update { it.copy(isGenerating = false) }
+    }
+
+    /** AI 없이 지금까지의 이야기를 본문으로 옮겨 직접 작성한다. */
+    fun writeManually() {
+        val current = _uiState.value
+        if (
+            current.step != DiaryStep.INPUT ||
+            current.isProcessing ||
+            current.recordingState == RecordingState.RECODING
+        ) return
+        updateDraft {
+            it.copy(step = DiaryStep.REVIEW, editedContent = it.story, error = null)
+        }
+    }
+
+    fun saveDiary() {
+        val current = _uiState.value
+        if (current.step != DiaryStep.REVIEW || current.isProcessing || current.isSaved) return
+        if (current.editedContent.isBlank()) {
+            showError(VoiceRecordingError.EMPTY_CONTENT)
+            return
+        }
+        val imageUri = current.imageUri
+        if (imageUri.isNullOrBlank()) {
+            showError(VoiceRecordingError.IMAGE_FILE_PATH_NOT_SET)
+            return
+        }
+
+        _uiState.update { it.copy(isSaving = true, error = null) }
+        viewModelScope.launch {
+            try {
+                // 작성하는 동안 사진이 삭제되거나 읽기 권한이 사라졌을 수 있다.
+                if (!imageLoader.canDecode(imageUri)) {
+                    showError(VoiceRecordingError.IMAGE_FILE_PATH_NOT_SET)
+                    return@launch
+                }
+                val result = writeDiaryUseCase(
+                    Diary(
+                        date = DateUtils.createDiaryDateAndTime(),
+                        content = current.editedContent,
+                        imagePath = imageUri,
+                        isFavorite = false,
+                        emotion = current.emotionChips
+                    )
+                )
+                if (result is DomainResult.Success && result.data) {
+                    updateDraft { it.copy(isSaved = true) }
+                } else {
+                    showError(VoiceRecordingError.DIARY_SAVE_FAILED)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showError(VoiceRecordingError.DIARY_SAVE_FAILED)
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
+            }
+        }
+    }
+
+    private fun showError(error: VoiceRecordingError) {
+        _uiState.update { it.copy(error = error) }
+    }
+
+    private fun GenerateDiaryError.toRecordingError(): VoiceRecordingError = when (this) {
+        GenerateDiaryError.TIMEOUT -> VoiceRecordingError.PHOTO_DIARY_GENERATION_TIMEOUT
+        GenerateDiaryError.NETWORK -> VoiceRecordingError.PHOTO_DIARY_GENERATION_NETWORK
+        GenerateDiaryError.RATE_LIMITED -> VoiceRecordingError.PHOTO_DIARY_GENERATION_BUSY
+        GenerateDiaryError.FAILED -> VoiceRecordingError.PHOTO_DIARY_GENERATION_FAILED
     }
 
     // ── STT 비주얼 상태 관리 ──
@@ -167,6 +326,7 @@ class VoiceRecordingViewModel @Inject constructor(
     }
 
     fun pauseSttListeningState() {
+        if (_uiState.value.recordingState != RecordingState.RECODING) return
         sttTimerJob?.cancel()
         _uiState.update {
             it.copy(recordingState = RecordingState.PAUSED)
@@ -383,99 +543,6 @@ class VoiceRecordingViewModel @Inject constructor(
         }
     }
 
-    fun finishWriteDiary() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val currentState = _uiState.value
-            val currentImageBytes = currentState.imageUri
-
-            if (currentImageBytes == null) {
-                _uiEffect.emit(
-                    VoiceRecordingUiEffect.ShowErrorToast(
-                        VoiceRecordingError.IMAGE_FILE_PATH_NOT_SET
-                    )
-                )
-            }
-
-            val diary = Diary(
-                date = DateUtils.createDiaryDateAndTime(),
-                content = currentState.editedContent.orEmpty(),
-                imagePath = currentState.imageUri.orEmpty(),
-                isFavorite = false,
-                emotion = currentState.emotionChips
-            )
-
-            when (writeDiaryUseCase(diary)) {
-                is DomainResult.Success -> {
-                    _uiEffect.emit(VoiceRecordingUiEffect.DiarySaved)
-                }
-                is DomainResult.Fail -> {
-                    _uiEffect.emit(VoiceRecordingUiEffect.ShowErrorToast(VoiceRecordingError.DIARY_SAVE_FAILED))
-                }
-            }
-        }
-    }
-
-    /**
-     * 녹음 완료 및 AI 처리 시작
-     * 2026.02.15 녹음기능은 따로 현재 쓰지 않기에 추후 사용으로 임시 사용 하지 않음
-     * TODO 녹음과 함꼐 처리 할 방안 추가 대응 필요
-     */
-    fun beforeFinishRecording() {
-        viewModelScope.launch {
-            val currentState = _uiState.value
-            // 이미 녹음이 중지된 상태가 아니라면 먼저 중지 시도 (UI 흐름상 finishRecording은 완료 버튼 클릭 등에서 오므로)
-            // 보통 stopRecording 후 사용자가 '완료' 버튼을 누름.
-            // 여기서는 사용자가 '완료'를 눌렀을 때의 동작.
-
-            // 만약 녹음 중이라면 중지
-            if (currentState.recordingState == RecordingState.RECODING || currentState.recordingState == RecordingState.PAUSED) {
-                voiceRecorder.stopRecording()
-            }
-            voicePlayer.stopPlayback()
-
-            val voiceFilePath = currentState.recordingFilePath
-            val currentImageBytes = imageBytes
-
-            if (voiceFilePath.isNullOrEmpty() || currentImageBytes == null) {
-                _uiEffect.emit(
-                    VoiceRecordingUiEffect.ShowErrorToast(
-                        VoiceRecordingError.RECORDING_FILE_PATH_NOT_SET
-                    )
-                )
-                // Clean up and reset
-                cancelRecording()
-                return@launch
-            }
-
-            _uiState.update { it.copy(isProcessing = true) }
-
-            val voiceFile = File(voiceFilePath)
-
-            val result = processMomentUseCase(currentImageBytes, voiceFile)
-
-            result.onSuccess { momentData ->
-                _uiEffect.emit(VoiceRecordingUiEffect.MomentAnalysisCompleted(momentData))
-                // 성공 후 상태 초기화 또는 닫기는 UI에서 이펙트 처리 후 호출 또는 여기서 호출
-                // 여기서는 처리 완료 후 상태만 업데이트하고, UI가 이펙트 받아 화면 이동 등을 수행하도록 함.
-                _uiState.update {
-                    it.copy(
-                        showVoiceRecordingBottomSheet = false,
-                        recordingState = RecordingState.IDLE,
-                        recordingDurationMs = 0L,
-                        isPlayingRecording = false,
-                        playbackPositionMs = 0L,
-                        recordingFilePath = null,
-                        amplitudes = emptyList(),
-                        isProcessing = false
-                    )
-                }
-            }.onFailure {
-                _uiState.update { it.copy(isProcessing = false) }
-                _uiEffect.emit(VoiceRecordingUiEffect.ShowErrorToast(VoiceRecordingError.RECORDING_STOP_FAILED)) // Or generic error
-            }
-        }
-    }
-
     /**
      * 녹음 리셋 (재시작을 위해 모든 내용 초기화)
      */
@@ -500,8 +567,7 @@ class VoiceRecordingViewModel @Inject constructor(
                         recordingDurationMs = 0L,
                         isPlayingRecording = false,
                         playbackPositionMs = 0L,
-                        amplitudes = emptyList(),
-                        isProcessing = false
+                        amplitudes = emptyList()
                     )
                 }
             } catch (e: Exception) {
@@ -511,47 +577,10 @@ class VoiceRecordingViewModel @Inject constructor(
                         recordingDurationMs = 0L,
                         isPlayingRecording = false,
                         playbackPositionMs = 0L,
-                        amplitudes = emptyList(),
-                        isProcessing = false
+                        amplitudes = emptyList()
                     )
                 }
                 _uiEffect.emit(VoiceRecordingUiEffect.ShowErrorToast(VoiceRecordingError.RESET_FAILED))
-            }
-        }
-    }
-
-    /**
-     * 녹음 취소
-     */
-    fun cancelRecording() {
-        viewModelScope.launch {
-            // 진행 중인 모든 작업 정리
-            try {
-                voiceRecorder.stopRecording()
-                voicePlayer.stopPlayback()
-
-                // 녹음 파일 삭제
-                _uiState.value.recordingFilePath?.let { filePath ->
-                    val file = File(filePath)
-                    if (file.exists()) {
-                        file.delete()
-                    }
-                }
-            } catch (e: Exception) {
-                // 정리 중 오류는 무시하고 UI만 초기화
-            }
-
-            _uiState.update {
-                it.copy(
-                    showVoiceRecordingBottomSheet = false,
-                    recordingState = RecordingState.IDLE,
-                    recordingDurationMs = 0L,
-                    recordingFilePath = null,
-                    isPlayingRecording = false,
-                    playbackPositionMs = 0L,
-                    amplitudes = emptyList(),
-                    isProcessing = false
-                )
             }
         }
     }

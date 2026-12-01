@@ -24,8 +24,7 @@ import com.jg.childmomentsnap.feature.moment.components.camera.CameraPreviewCont
  *  2. 카메라 뷰 실행
  *  3. 사진 촬영
  *  4. 사진 저장
- *  5. 사진 경로 AI API 호출
- *  6. AI API 결과를 받으면 글쓰기 화면으로 데이터 전달
+ *  5. 사진 경로를 녹음 화면으로 전달 (AI는 녹음 화면에서 사용자가 요청할 때 호출)
  */
 /**
  * 상태 기반 조건부 렌더링을 하는 메인 카메라 화면
@@ -119,7 +118,6 @@ internal fun CameraScreen(
     uiState.selectedImageUri?.let { imageUri ->
         SelectedImagePreview(
             imageUri = imageUri,
-            isProcessing = uiState.isProcessingImage,
             onConfirm = onConfirmImage,
             onCancel = onCancelImage,
             onNavigateUp = onNavigateUp,
@@ -132,7 +130,7 @@ internal fun CameraScreen(
         if (uiState.showCapturedImageDialog) {
             CapturedImagePreview(
                 imageUri = imageUri,
-                isProcessing = uiState.isProcessingImage,
+                isProcessing = false,
                 onConfirm = onConfirmCapturedImage,
                 onRetake = onRetakeCapturedPhoto,
                 onCancel = onRetakeCapturedPhoto,

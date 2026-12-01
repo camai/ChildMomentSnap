@@ -1,6 +1,6 @@
 package com.jg.childmomentsnap.feature.moment.screen
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -28,8 +29,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,21 +44,26 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,8 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.jg.childmomentsnap.core.model.EmotionKey
-import com.jg.childmomentsnap.core.model.VisionAnalysis
-import com.jg.childmomentsnap.core.model.VisionLikelihood
 import com.jg.childmomentsnap.core.ui.theme.Amber500
 import com.jg.childmomentsnap.core.ui.theme.MomentsTheme
 import com.jg.childmomentsnap.core.ui.theme.Rose400
@@ -80,49 +82,89 @@ import com.jg.childmomentsnap.core.ui.theme.Stone50
 import com.jg.childmomentsnap.core.ui.theme.Stone800
 import com.jg.childmomentsnap.core.ui.theme.Stone900
 import com.jg.childmomentsnap.core.ui.util.EmotionChipResources
+import com.jg.childmomentsnap.feature.moment.DiaryStep
 import com.jg.childmomentsnap.feature.moment.R
 import com.jg.childmomentsnap.feature.moment.RecordingControlsState
 import com.jg.childmomentsnap.feature.moment.components.common.MomentChip
 import kotlin.math.sin
 
 /**
- * 1. 고도화된 음성 녹음 및 실시간 STT 화면
+ * 사진과 이야기를 확인해 AI 초안을 만들고(INPUT), 초안을 고쳐 저장하는(REVIEW) 화면
  */
 @Composable
 fun RecordingScreen(
     capturedPhotoPath: String,
+    step: DiaryStep,
     content: String,
     onContentChange: (String) -> Unit,
     state: RecordingControlsState,
     amplitudes: List<Float> = emptyList(),
-    isProcessing: Boolean = false,
-    onReset: () -> Unit = {},
+    isGenerating: Boolean = false,
+    isSaving: Boolean = false,
+    isVoiceFinalizing: Boolean = false,
+    hasUnsavedChanges: Boolean = false,
+    errorMessage: String? = null,
     onRecordingStart: () -> Unit = {},
     onRecordingPause: () -> Unit = {},
     onRecordingResume: () -> Unit = {},
     onRecordingStop: () -> Unit = {},
     onPlaybackStart: () -> Unit = {},
     onPlaybackStop: () -> Unit = {},
-    onPlaying: () -> Unit = {},
     emotionChips: List<EmotionKey> = emptyList(),
     hasVoicePermission: Boolean = false,
     onRequestVoicePermission: () -> Unit = {},
-    onCompleted: () -> Unit = {},
+    onGenerate: () -> Unit = {},
+    onCancelGeneration: () -> Unit = {},
+    onWriteManually: () -> Unit = {},
+    onSave: () -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
 
-    // 권한 요청 다이얼로그 상태
-    var showPermissionRationale by remember { mutableStateOf(false) }
+    // 처음 들어왔을 때만 권한을 안내한다. 회전해도 다시 띄우지 않는다.
+    var showPermissionRationale by rememberSaveable {
+        mutableStateOf(step == DiaryStep.INPUT && !hasVoicePermission)
+    }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+
+    // 마지막 인식 결과까지 들어온 뒤에 생성·직접 작성으로 넘어간다.
+    val isVoiceBusy = state.isRecording || isVoiceFinalizing
 
     // 텍스트 필드 포커스 제어
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // 초기 진입 시 권한 확인
-    LaunchedEffect(Unit) {
-        if (!hasVoicePermission) {
-            showPermissionRationale = true
+    val requestBack: () -> Unit = {
+        when {
+            isSaving -> Unit
+            isGenerating -> onCancelGeneration()
+            hasUnsavedChanges -> showDiscardDialog = true
+            else -> onBackClick()
         }
+    }
+    BackHandler(onBack = requestBack)
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.feature_moment_discard_title)) },
+            text = { Text(stringResource(R.string.feature_moment_discard_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        onBackClick()
+                    }
+                ) {
+                    Text(stringResource(R.string.feature_moment_discard_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.feature_moment_discard_dismiss))
+                }
+            },
+            containerColor = Color.White
+        )
     }
 
     if (showPermissionRationale) {
@@ -164,7 +206,14 @@ fun RecordingScreen(
         containerColor = Color.White,
         topBar = {
             TopTitle(
-                onBackClick = onBackClick
+                title = stringResource(
+                    if (step == DiaryStep.INPUT) {
+                        R.string.feature_moment_recording_screen_title_recording
+                    } else {
+                        R.string.feature_moment_review_title
+                    }
+                ),
+                onBackClick = requestBack
             )
         }
     ) { innerPadding ->
@@ -189,7 +238,7 @@ fun RecordingScreen(
                     capturedPhotoPath = capturedPhotoPath
                 )
 
-                StateGuideMessage(state = state)
+                StateGuideMessage(step = step, state = state)
 
                 // Moment Chips
                 if (emotionChips.isNotEmpty()) {
@@ -202,18 +251,31 @@ fun RecordingScreen(
                     .fillMaxWidth()) {
                     TextEditorCard(
                         content = content,
-                        onContentChange = onContentChange
+                        onContentChange = onContentChange,
+                        enabled = !isGenerating && !isSaving,
+                        placeholder = stringResource(
+                            if (step == DiaryStep.INPUT) {
+                                R.string.feature_moment_recording_screen_stt_placeholder
+                            } else {
+                                R.string.feature_moment_review_placeholder
+                            }
+                        ),
+                        focusRequester = focusRequester
                     )
                 }
             }
 
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val showVoiceInput = step == DiaryStep.INPUT && !isGenerating
+
                 // 하단: 음성 진폭 시각화 (Canvas 기반)
-                if (amplitudes.isNotEmpty()) {
+                if (showVoiceInput && amplitudes.isNotEmpty()) {
                     VoiceAmplitudeVisualizer(
                         amplitudes = amplitudes,
                         isRecording = state.isRecording,
@@ -223,12 +285,11 @@ fun RecordingScreen(
                     )
                 }
 
-
-                // 녹음 제어 버튼 영역 (권한 있을 때만 표시)
-                if (hasVoicePermission) {
+                // 녹음 제어 버튼 영역 (권한이 없으면 텍스트로만 입력)
+                // 마지막 음성을 정리하는 동안에는 새 인식을 시작하지 않는다.
+                if (showVoiceInput && hasVoicePermission && !isVoiceFinalizing) {
                     RecordingControls(
                         state = state,
-                        // onReset = onReset,  // 리셋 버튼 제거
                         onRecordingStart = onRecordingStart,
                         onRecordingPause = onRecordingPause,
                         onRecordingResume = onRecordingResume,
@@ -236,41 +297,98 @@ fun RecordingScreen(
                         onPlaybackStart = onPlaybackStart,
                         onPlaybackStop = onPlaybackStop
                     )
-                } else {
-                    // 권한 없을 때는 빈 공간 확보 (또는 텍스트 입력 안내)
-                    Spacer(modifier = Modifier.height(80.dp))
                 }
 
-                Button(
-                    onClick = onCompleted,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    enabled = !isProcessing,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Amber500)
-                ) {
-                    if (isProcessing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
+                errorMessage?.let { message ->
+                    Text(
+                        text = message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+
+                when (step) {
+                    DiaryStep.INPUT -> {
+                        PrimaryActionButton(
+                            text = stringResource(
+                                when {
+                                    isGenerating -> R.string.feature_moment_generating
+                                    isVoiceFinalizing -> R.string.feature_moment_voice_finalizing
+                                    state.isRecording -> R.string.feature_moment_stop_voice_first
+                                    errorMessage != null -> R.string.feature_moment_generate_retry
+                                    else -> R.string.feature_moment_recording_screen_button_completed
+                                }
+                            ),
+                            isLoading = isGenerating,
+                            enabled = !isGenerating && !isVoiceBusy,
+                            onClick = onGenerate
                         )
-                    } else {
-                        Text(
-                            stringResource(R.string.feature_moment_recording_screen_button_completed),
-                            fontWeight = FontWeight.Bold
-                        )
+                        TextButton(
+                            onClick = if (isGenerating) onCancelGeneration else onWriteManually,
+                            enabled = isGenerating || !isVoiceBusy
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (isGenerating) {
+                                        R.string.feature_moment_cancel
+                                    } else {
+                                        R.string.feature_moment_write_manually
+                                    }
+                                )
+                            )
+                        }
                     }
+
+                    DiaryStep.REVIEW -> PrimaryActionButton(
+                        text = stringResource(
+                            if (isSaving) {
+                                R.string.feature_moment_saving
+                            } else {
+                                R.string.feature_moment_save
+                            }
+                        ),
+                        isLoading = isSaving,
+                        enabled = !isSaving && content.isNotBlank(),
+                        onClick = onSave
+                    )
                 }
             }
         }
     }
 }
 
+@Composable
+private fun PrimaryActionButton(
+    text: String,
+    isLoading: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Amber500)
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+        Text(text, fontWeight = FontWeight.Bold)
+    }
+}
 
 @Composable
 private fun TopTitle(
+    title: String,
     onBackClick: () -> Unit
 ) {
     Row(
@@ -288,7 +406,7 @@ private fun TopTitle(
         )
         Text(
             modifier = Modifier.weight(1f),
-            text = stringResource(R.string.feature_moment_recording_screen_title_recording),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             color = Color.Black
@@ -347,10 +465,12 @@ fun FaceMomentChip(
 
 @Composable
 private fun StateGuideMessage(
+    step: DiaryStep,
     state: RecordingControlsState
 ) {
     Text(
         text = when {
+            step == DiaryStep.REVIEW -> stringResource(R.string.feature_moment_review_guide)
             state.isRecording -> stringResource(R.string.feature_moment_recording_screen_title_recording)
             state.isPlaying -> stringResource(R.string.feature_moment_recording_screen_title_playing)
             state.isStopped -> stringResource(R.string.feature_moment_recording_screen_title_stopped)
@@ -362,7 +482,13 @@ private fun StateGuideMessage(
     )
 
     Text(
-        text = stringResource(R.string.feature_moment_recording_screen_subtitle),
+        text = stringResource(
+            if (step == DiaryStep.INPUT) {
+                R.string.feature_moment_recording_screen_subtitle
+            } else {
+                R.string.feature_moment_review_subtitle
+            }
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = Stone400,
         modifier = Modifier.padding(top = 8.dp)
@@ -372,7 +498,10 @@ private fun StateGuideMessage(
 @Composable
 private fun TextEditorCard(
     content: String,
-    onContentChange: (String) -> Unit
+    onContentChange: (String) -> Unit,
+    enabled: Boolean,
+    placeholder: String,
+    focusRequester: FocusRequester
 ) {
     Card(
         modifier = Modifier
@@ -393,7 +522,7 @@ private fun TextEditorCard(
         ) {
             if (content.isEmpty()) {
                 Text(
-                    text = stringResource(R.string.feature_moment_recording_screen_stt_placeholder),
+                    text = placeholder,
                     style = MaterialTheme.typography.bodyLarge,
                     color = Stone300,
                     textAlign = TextAlign.Start
@@ -403,12 +532,16 @@ private fun TextEditorCard(
             BasicTextField(
                 value = content,
                 onValueChange = onContentChange,
+                enabled = enabled,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = Stone800,
                     lineHeight = 24.sp,
                     textAlign = TextAlign.Start
                 ),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester)
+                    .testTag("moment_content"),
                 cursorBrush = SolidColor(Amber500)
             )
         }
@@ -543,6 +676,7 @@ private fun RecordingScreenPreview() {
     MomentsTheme {
         RecordingScreen(
             capturedPhotoPath = "",
+            step = DiaryStep.REVIEW,
             content = "우리 아가 최고",
             onContentChange = {},
             state = RecordingControlsState(

@@ -30,6 +30,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // 선택 설정. 비어 있으면 ApiKeyProvider의 기본 모델을 쓴다.
+        buildConfigField(
+            "String",
+            "GEMINI_MODEL",
+            "\"${getLocalProperty("GEMINI_MODEL").trim().removeSurrounding("\"")}\""
+        )
     }
 
     signingConfigs {

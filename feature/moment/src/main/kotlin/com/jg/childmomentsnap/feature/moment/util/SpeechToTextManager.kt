@@ -18,6 +18,8 @@ data class VoiceToTextParserState(
     val spokenText: String = "",
     val isSpeaking: Boolean = false,
     val isStoping: Boolean = false,
+    /** 중지 후 마지막 인식 결과를 기다리는 중 */
+    val isFinalizing: Boolean = false,
     val error: String? = null
 )
 
@@ -50,12 +52,15 @@ class SpeechToTextManager(private val context: Context) {
                     //   해당 에러는 다시 시작
                     if (!_state.value.isStoping) {
                         startListening()
+                    } else {
+                        _state.update { it.copy(isFinalizing = false) }
                     }
                 }
                 else -> {
                     _state.update { current ->
                         current.copy(
                             isSpeaking = false,
+                            isFinalizing = false,
                             error = errorMessage,
                         )
                     }
@@ -76,18 +81,24 @@ class SpeechToTextManager(private val context: Context) {
         }
 
         override fun onResults(results: Bundle?) {
-            val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            val recognizedText = results
+                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                .orEmpty()
 
-            if (!matches.isNullOrEmpty()) {
-                val recognizedText = matches[0]
-                if (recognizedText.isNotBlank()) {
-                    _state.update { current ->
-                        current.copy(
-                            spokenText = recognizedText,
-                            isSpeaking = false
-                        )
-                    }
+            if (recognizedText.isNotBlank()) {
+                _state.update { current ->
+                    current.copy(
+                        spokenText = recognizedText,
+                        isSpeaking = false,
+                        isFinalizing = false
+                    )
                 }
+            } else if (_state.value.isStoping) {
+                _state.update { it.copy(isFinalizing = false) }
+            } else {
+                // 빈 결과도 NO_MATCH처럼 이어서 듣는다.
+                startListening()
             }
             _amplitude.value = 0f
         }
@@ -149,7 +160,12 @@ class SpeechToTextManager(private val context: Context) {
         speechRecognizer?.startListening(createSpeechRecognitionIntent())
 
         _state.update { current ->
-            current.copy(isSpeaking = true, spokenText = "", isStoping = false)
+            current.copy(
+                isSpeaking = true,
+                spokenText = "",
+                isStoping = false,
+                isFinalizing = false
+            )
         }
     }
 
@@ -160,9 +176,30 @@ class SpeechToTextManager(private val context: Context) {
             // 이미 중지된 경우 무시
         }
         _state.update { current ->
-            current.copy(isSpeaking = false, isStoping = true)
+            current.copy(
+                isSpeaking = false,
+                isStoping = true,
+                // 듣는 중이었을 때만 마지막 결과가 온다.
+                isFinalizing = current.isSpeaking || current.isFinalizing
+            )
         }
         _amplitude.value = 0f
+    }
+
+    /** 마지막 결과가 오지 않을 때 기다림을 끝낸다. 인식을 취소해 늦은 결과도 받지 않는다. */
+    fun abandonFinalResult() {
+        if (!_state.value.isFinalizing) return
+        try {
+            speechRecognizer?.cancel()
+        } catch (e: Exception) {
+            // 이미 종료된 경우 무시
+        }
+        _state.update { it.copy(isFinalizing = false) }
+    }
+
+    /** 같은 오류가 다시 나도 알릴 수 있게 처리한 오류를 비운다. */
+    fun clearError() {
+        _state.update { it.copy(error = null) }
     }
 
     fun destroy() {
