@@ -1,5 +1,6 @@
 package com.jg.childmomentsnap.feature.feed.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.DomainResult
 import com.jg.childmomentsnap.core.domain.usecase.DeleteDiaryUseCase
@@ -21,6 +22,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -91,7 +94,64 @@ class FeedRefreshTest {
         assertEquals("saved", model.uiState.value.feedList.single().content)
     }
 
-    private fun model(load: suspend (LocalDate) -> List<Diary>): FeedViewModel = FeedViewModel(
+    @Test fun recreatedFeedRestoresTheSelectedDayAcrossAMonthBoundary() = runTest(dispatcher) {
+        val date = LocalDate.of(2025, 11, 30) // 일요일: 이 주의 나머지 날짜는 모두 12월이다.
+        val handle = SavedStateHandle()
+        model(handle) { emptyList() }.onDateClick(date)
+        advanceUntilIdle()
+
+        val requestedDates = mutableListOf<LocalDate>()
+        val restored = model(copyHandle(handle)) { requested ->
+            requestedDates += requested
+            listOf(diary(1, "updated"))
+        }
+
+        val state = restored.uiState.value
+        assertEquals(date, state.selectedDate)
+        assertEquals(YearMonth.of(2025, 11), state.currentMonth)
+        assertEquals((1..30).map { LocalDate.of(2025, 11, it) }, state.monthlyDays.filterNotNull())
+        assertEquals((0L..6L).map(date::plusDays), state.weeklyDays)
+
+        restored.refreshCurrentDate()
+        advanceUntilIdle()
+
+        assertEquals(listOf(date), requestedDates)
+        assertEquals("updated", restored.uiState.value.feedList.single().content)
+    }
+
+    @Test fun missingOrMalformedSavedDateFallsBackToToday() = runTest(dispatcher) {
+        // 저장 키를 테스트에 중복하지 않도록 VM이 실제로 쓴 키의 값만 바꾼다.
+        val written = SavedStateHandle()
+        model(written) { emptyList() }.onDateClick(LocalDate.of(2025, 11, 30))
+        val key = written.keys().single()
+        val handles = listOf(SavedStateHandle()) +
+            listOf(null, "", "wrong-date", "2025-02-30").map { SavedStateHandle(mapOf(key to it)) }
+
+        handles.forEach { handle ->
+            val requestedDates = mutableListOf<LocalDate>()
+            val before = LocalDate.now()
+            val model = model(handle) { requested -> requestedDates += requested; emptyList() }
+            model.refreshCurrentDate()
+            advanceUntilIdle()
+            val today = before..LocalDate.now() // 실행 중 자정이 지나도 허용한다.
+
+            val state = model.uiState.value
+            assertNull(state.selectedDate)
+            assertTrue(state.currentMonth in YearMonth.from(today.start)..YearMonth.from(today.endInclusive))
+            assertTrue(state.weeklyDays.any { it in today })
+            assertTrue(requestedDates.single() in today)
+        }
+    }
+
+    private fun copyHandle(handle: SavedStateHandle) = SavedStateHandle(
+        handle.keys().associateWith { handle.get<Any?>(it) }
+    )
+
+    private fun model(
+        handle: SavedStateHandle = SavedStateHandle(),
+        load: suspend (LocalDate) -> List<Diary>
+    ): FeedViewModel = FeedViewModel(
+        handle,
         object : GetDiariesByDateUseCase {
             override suspend fun invoke(date: LocalDate): DomainResult<List<Diary>, String> =
                 DomainResult.Success(load(date))

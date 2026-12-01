@@ -1,5 +1,6 @@
 package com.jg.childmomentsnap.feature.feed.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.DomainResult
@@ -29,13 +30,20 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FeedViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val getDiariesByDateUseCase: GetDiariesByDateUseCase,
     private val toggleDiaryFavoriteUseCase: ToggleDiaryFavoriteUseCase,
     private val deleteDiaryUseCase: DeleteDiaryUseCase,
     private val searchDiaryContentUseCase: SearchDiaryContentUseCase,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(FeedUiState())
+    // 프로세스 종료 후 복원. 값이 없거나 잘못되면 null로 두어 오늘 기준으로 시작한다.
+    private val _uiState = MutableStateFlow(
+        FeedUiState(
+            selectedDate = savedStateHandle.get<String>(SELECTED_DATE_KEY)
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        )
+    )
     val uiState: StateFlow<FeedUiState> = _uiState.asStateFlow()
 
     private val _sideEffect = MutableSharedFlow<FeedSideEffect>()
@@ -46,7 +54,7 @@ class FeedViewModel @Inject constructor(
     private var diaryLoadJob: Job? = null
 
     init {
-        loadDiariesForMonthCalendar(YearMonth.now())
+        loadDiariesForMonthCalendar(YearMonth.from(_uiState.value.selectedDate ?: LocalDate.now()))
         observerSearchQuery()
     }
 
@@ -117,6 +125,7 @@ class FeedViewModel @Inject constructor(
     }
 
     fun onDateClick(date: LocalDate) {
+        savedStateHandle[SELECTED_DATE_KEY] = date.toString()
         updateWeeklyDays(date)
 
         loadDiaryForDay(date)
@@ -272,4 +281,7 @@ class FeedViewModel @Inject constructor(
         }
     }
 
+    private companion object {
+        const val SELECTED_DATE_KEY = "feed_selected_date"
+    }
 }
