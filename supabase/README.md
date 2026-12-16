@@ -28,7 +28,7 @@ supabase stack status --stack "$SUPABASE_STACK" --env > "$status_file"
 supabase test db --stack "$SUPABASE_STACK" supabase/tests/database/*.sql
 ```
 
-시작하면 [데이터베이스 변경](migrations) 10개가 순서대로 적용됩니다. 상태 파일은 로컬 비밀키도 들어 있는 임시 JSON입니다. 내용을 공유하거나 Git에 추가하지 마세요. 인증, 사진 저장소, 메일함(Mailpit)과 서버 함수까지 실행합니다. 이 구성에서 메일은 로컬 메일함에만 도착하고 유료 AI 호출은 꺼져 있습니다.
+시작하면 [데이터베이스 변경](migrations) 11개가 순서대로 적용됩니다. 상태 파일은 로컬 비밀키도 들어 있는 임시 JSON입니다. 내용을 공유하거나 Git에 추가하지 마세요. 인증, 사진 저장소, 메일함(Mailpit)과 서버 함수까지 실행합니다. 이 구성에서 메일은 로컬 메일함에만 도착하고 유료 AI 호출은 꺼져 있습니다.
 
 ## 2. 임시 계정으로 검사
 
@@ -52,6 +52,8 @@ deno run --no-prompt --no-lock --allow-read="$status_file" --allow-net=127.0.0.1
 Android 검사는 앱의 통신 코드로 초대와 역할, 사진, 오프라인 저장, 공유 취소, AI 횟수 차감과 삭제를 확인합니다. 보호자 둘과 읽기 전용 가족 한 명이 같은 네 편을 읽고 첫째 두 편과 둘째 세 편의 첫 글과 최근 글을 대조합니다. 두 아이가 함께 나온 일기는 전체에서 한 번만 셉니다.
 
 마지막 명령은 일반 계정으로는 AI 신고 목록을 읽거나 처리할 수 없는지도 확인합니다. AI 응답은 Android 검사와 마지막 명령에서 모두 예시 문장으로 대체합니다. 실제 업체 호출과 청구액, 생성 시간은 별도 확인이 필요합니다.
+
+승인 대기 중에는 신청자와 관리자가 같은 초대를 확인할 수 있도록 초대 ID의 앞 8자리를 표시합니다. 이 표시는 초대 코드나 인증 수단으로 쓸 수 없습니다. 관리자가 구성원을 제외하면 그 계정만 권한 회수 안내를 받습니다. 새 초대를 수락하거나 가족을 만들면 안내를 해제합니다. [초대 만료·취소·권한 회수 검사](tests/database/access_revocation.sql)에서 이 순서를 확인합니다.
 
 ## 3. 앱에서 연결할 값
 
@@ -109,7 +111,7 @@ rm -f "$status_file"
 |---|---|
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_PAID_GEMINI_APPROVED` | 검토를 마친 유료 프로젝트의 키와 모델. 승인된 경우에만 마지막 값을 `true`로 설정 |
 | `AI_PROCESSING_COUNTRIES`, `AI_POLICY_NOTICE`, `AI_POLICY_VERSION` | 처리 국가와 추가 안내, 고지 버전 |
-| `AI_MONTHLY_LIMIT` | 보호자당 한국 시간 기준 월 한도 |
+| `AI_MONTHLY_LIMIT` | 보호자당 한국 시간 기준 월 한도. 앱은 응답의 `monthlyLimit`과 잔여 횟수를 표시합니다. 이전 응답에 한도가 없으면 잔여 횟수만 표시합니다. |
 | `AI_CALL_COST_MICRO_USD`, `AI_MONTHLY_BUDGET_MICRO_USD`, `AI_ALERT_MICRO_USD` | 호출당 보수적 비용, 총 월 예산, 경보 기준. 단위는 100만분의 1 미국 달러 |
 
 앱이 초안을 받았다고 확인하면 해당 월의 사용량을 한 번 올립니다. 앱이 확인을 보내지 않으면 120초 후 예약이 풀립니다. 변조된 앱이 확인을 생략하면 개인별 성공 횟수로는 호출을 모두 제한할 수 없습니다. 서버는 생성 시도 비용도 별도로 합산합니다. 실제 과금 대조와 운영 경보는 [출시 전 확인표](../doc/plans/play-v1/TASKS.md#release)에 남겨 둡니다.

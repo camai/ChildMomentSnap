@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.jg.childmomentsnap.core.common.result.safeRunCatching
 import com.jg.childmomentsnap.core.data.cloud.ServiceError
 import com.jg.childmomentsnap.core.data.journal.DraftService
+import com.jg.childmomentsnap.core.data.journal.EditPhoto
 import com.jg.childmomentsnap.core.data.journal.JournalService
 import com.jg.childmomentsnap.core.data.journal.JournalView
 import com.jg.childmomentsnap.core.model.DeviceDiaryChoice
@@ -63,6 +64,7 @@ internal class JournalViewModel @Inject constructor(
     var childId by mutableStateOf<String?>(null)
     var detail by mutableStateOf<String?>(null)
     var feedback by mutableStateOf<String?>(null)
+    private var editPhoto: EditPhoto? = null
     private var cameraCopy: java.io.File? = null
     private val suspendedEditors = mutableMapOf<String, Pair<JournalEditor, java.io.File?>>()
     private var forgettingAccount: String? = null
@@ -112,6 +114,9 @@ internal class JournalViewModel @Inject constructor(
         loadError = false
         loading = viewModelScope.launch {
             service.content.catch { loadError = true }.collect { updated ->
+                if (journal.family.userId != updated.family.userId || journal.family.familyId != updated.family.familyId ||
+                    journal.family.scopeVersion != updated.family.scopeVersion || !updated.family.canWrite
+                ) editPhoto = null
                 if (journal.family.userId != updated.family.userId) {
                     quota = DraftStatus(pendingRevocation = updated.family.userId?.let(drafts::pending) == true)
                     cancelGeneration()
@@ -233,12 +238,14 @@ internal class JournalViewModel @Inject constructor(
         if (busy || !journal.family.canWrite || entry?.canEdit == false) return
         feedback = null
         pending = null
+        editPhoto = null
         editor = JournalEditor.start(day, journal.localChildren, childId, direct, entry, draft)
     }
 
     fun edit(value: JournalEditor) {
         if (!busy && !generating && value.saveId == editor?.saveId) {
             feedback = null
+            if (value.photoRevision != editor?.photoRevision) editPhoto = null
             editor = value
         }
     }
@@ -259,6 +266,7 @@ internal class JournalViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        editPhoto = null
         recovery.discard()
         camera(null)
         suspendedEditors.values.forEach { it.second?.delete() }
@@ -270,6 +278,7 @@ internal class JournalViewModel @Inject constructor(
         cancelGeneration()
         recovery.discard()
         camera(null)
+        editPhoto = null
         editor = null
         feedback = null
     }
@@ -278,7 +287,8 @@ internal class JournalViewModel @Inject constructor(
         val current = editor ?: return
         current.validation?.let { feedback = it; return }
         runOnce {
-            val sent = service.save(current.input(choice), audience)
+            val sent = service.save(current.input(choice), audience, editPhoto)
+            editPhoto = null
             day = current.date
             month = YearMonth.from(day)
             childId = childId?.takeIf { it in current.selected }
@@ -287,7 +297,12 @@ internal class JournalViewModel @Inject constructor(
             camera(null)
             editor = null
             detail = null
-            notify(if (sent) "일기를 저장했어요." else "기기에 저장했어요. 연결 후 공개 대상을 확인해 주세요.")
+            notify(when {
+                sent -> "일기를 저장했어요."
+                audience.online -> "기기에 저장했어요. 가족 일기에 반영됐는지 확인해 주세요."
+                current.original?.remoteRevision != null -> "변경 대기 중이에요. 가족에게 이전 글과 사진이 보여요."
+                else -> "공유 대기 중이에요. 연결 후 공개 대상을 확인해 주세요."
+            })
         }
     }
 
@@ -329,6 +344,18 @@ internal class JournalViewModel @Inject constructor(
     }
 
     suspend fun photo(path: String) = service.readPhoto(path)
+
+    suspend fun editorPhoto(path: String): ByteArray {
+        val current = checkNotNull(editor)
+        val original = checkNotNull(current.original)
+        check(path == original.photo && path == current.photo)
+        editPhoto?.let { return it.bytes }
+        val loaded = service.readEditPhoto(original, current.saveId)
+        val active = editor
+        check(active?.saveId == current.saveId && active.photoRevision == current.photoRevision)
+        editPhoto = loaded
+        return loaded.bytes
+    }
 
     fun generate() {
         val current = editor ?: return

@@ -10,6 +10,8 @@ const {runInNewContext} = require('node:vm');
 const Study = runInNewContext(readFileSync(join(__dirname, 'study.js'), 'utf8') + '\nStudy');
 const columns = Object.keys(Study.columns);
 const header = Study.csv([]).slice(1).trimEnd();
+// The only previous export format had no column for the initial default.
+const legacyHeader = header.slice(0, header.lastIndexOf(','));
 const orders = ['AB', 'BA'];
 
 function validOutcomes(row) {
@@ -25,11 +27,14 @@ function validOutcomes(row) {
 
 function parseExport(contents, file, seen) {
   const lines = contents.replace(/^\uFEFF/, '').replace(/\r?\n$/, '').split(/\r?\n/);
-  if (lines.shift() !== header || !lines.length) throw Error(`invalid-header-or-empty file=${file}`);
+  const actualHeader = lines.shift();
+  const legacy = actualHeader === legacyHeader;
+  if ((!legacy && actualHeader !== header) || !lines.length) throw Error(`invalid-header-or-empty file=${file}`);
   return lines.map((line, i) => {
     const position = `file=${file} row=${i + 2}`;
     // None of the permitted answers contain quotes or line breaks.
     const values = line.slice(1, -1).split('","');
+    if (legacy) values.push(Study.scopes[1]);
     if (!line.startsWith('"') || !line.endsWith('"') || values.length !== columns.length) {
       throw Error(`invalid-columns ${position}`);
     }
@@ -92,8 +97,12 @@ function summarize(files) {
     }
     return parseExport(csv, i + 1, seen);
   });
+  const defaultScope = rows[0].defaultScope;
+  if (rows.some(row => row.defaultScope !== defaultScope)) {
+    throw Error('mixed-defaults 새 글의 기본 공개 범위가 달라요. 조사별로 따로 집계하세요.');
+  }
   return {
-    layouts:Study.labels, all:group(rows),
+    defaultScope, layouts:Study.labels, all:group(rows),
     byOrder:Object.fromEntries(orders.map(order => [order, group(rows.filter(r => r.order === order))]))
   };
 }

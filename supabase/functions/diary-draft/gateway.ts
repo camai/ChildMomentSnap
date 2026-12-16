@@ -21,6 +21,7 @@ export class Failure extends Error {
   constructor(
     readonly code: ErrorCode,
     readonly resetAt?: string,
+    readonly monthlyLimit?: number,
   ) {
     super(code);
   }
@@ -33,6 +34,7 @@ export const isUuid = (value: unknown): value is string =>
 export interface Usage {
   enabled: boolean;
   consented: boolean;
+  monthlyLimit: number | null;
   remaining: number;
   resetAt: string;
 }
@@ -145,13 +147,17 @@ export function events(
       throw new Failure(
         code as ErrorCode,
         typeof resetAt === "string" ? resetAt : undefined,
+        code === "LIMIT_REACHED" ? policy?.monthlyLimit : undefined,
       );
     }
     if (
       typeof enabled !== "boolean" || typeof consented !== "boolean" ||
       !Number.isSafeInteger(remaining) || remaining < 0 ||
+      (enabled && (!policy || remaining > policy.monthlyLimit)) ||
       typeof resetAt !== "string" || !Number.isFinite(Date.parse(resetAt))
     ) throw new Failure("UNAVAILABLE");
-    return { enabled, consented, remaining, resetAt };
+    // Only the server policy passed to this RPC can set the account's monthly allowance.
+    const monthlyLimit = enabled && policy ? policy.monthlyLimit : null;
+    return { enabled, consented, monthlyLimit, remaining, resetAt };
   };
 }

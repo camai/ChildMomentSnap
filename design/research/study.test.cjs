@@ -26,10 +26,27 @@ test('independent sessions alternate AB/BA and never inherit a sample change', (
   assert.equal(Study.orderFor([]),'AB');
   assert.equal(second.order,'BA');
   assert.equal(second.saved,null);
-  assert.equal(Study.scopes[second.scope],'가족');
+  assert.equal(Study.scopes[second.scope],'나만 보기');
   assert.equal(Study.entries(second).length,7);
   assert.equal(Study.orderFor([row,Study.row(second,123,false)]),'AB');
   assert.throws(() => fresh('BB'));
+});
+
+test('personal default is separate from choices, with old responses preserved in their own cohort', () => {
+  const row = Study.row(written({initialScope:1,prediction:1,scope:1}),0,false);
+  assert.equal(row.defaultScope,'나만 보기');
+  assert.equal(row.initialScope,'가족');
+  assert.equal(row.finalScope,'가족');
+  const {defaultScope, ...legacy} = row;
+  assert.equal(Study.storedRows([row])[0].defaultScope,defaultScope);
+  assert.equal(Study.storedRows([legacy],true)[0].defaultScope,'가족');
+  assert.equal(Object.hasOwn(legacy,'defaultScope'),false);
+  assert.throws(() => Study.storedRows([legacy]));
+  assert.throws(() => Study.storedRows([row],true));
+  assert.throws(() => Study.storedRows([{...row,defaultScope:'가족'}]));
+  assert.throws(() => Study.storedRows([{...legacy,extra:'untrusted'}],true));
+  assert.match(Study.csv(Study.storedRows([legacy],true)),/,"가족"\r\n$/);
+  assert.equal(Study.orderFor([]),'AB');
 });
 
 test('only the first successful opening on the first layout is timed', () => {

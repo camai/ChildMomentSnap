@@ -15,10 +15,10 @@
 | [#4 Material 3](https://github.com/camai/ChildMomentSnap/issues/4) | 없음 | [손그림 아이콘, 세 탭, 넓은 화면, 밝고 어두운 테마와 큰 글자 렌더링](../../../core/ui/src/main/kotlin/com/jg/childmomentsnap/core/ui/component/home/MomentsShell.kt)와 [인터넷 없이 돌아온 읽기 전용 화면에서 가족 별명과 쓰기 버튼 숨김](../../../app/src/test/java/com/jg/childmomentsnap/ViewerStartupTest.kt) | 실기기 글꼴·TalkBack·폴더블 전환 |
 | [#5 기록·재열기](https://github.com/camai/ChildMomentSnap/issues/5) | #3 · #4 | [앱 시작부터 아이 추가, 날짜 선택, 저장, 재열기, 수정 실패·재시도와 삭제 확인](../../../app/src/test/java/com/jg/childmomentsnap/MomentsAppTest.kt) | [화면 재생성 검사](../../../app/src/test/java/com/jg/childmomentsnap/ExternalPickerRecoveryTest.kt)와 별도로 실기기에서 촬영·프로세스 종료 확인 |
 | [#6 가족별 권한](https://github.com/camai/ChildMomentSnap/issues/6) | #2 | [한국어 가입 메일과 확인 전 로그인 거부](../../../supabase/tests/confirm_email.py), [다른 가족의 원문·사진 접근과 읽기 전용 계정의 쓰기 거부](../../../supabase/tests/family_http.py) | 외부 메일 수신, 성인과 법정대리인 확인 절차 |
-| [#7 초대·승인](https://github.com/camai/ChildMomentSnap/issues/7) | #6 · #4 | [읽기 전용 기본값, 수락과 승인 분리, 과거 가족 일기 열람, 관리자 이전과 접근 회수](../../../feature/home/src/test/java/com/jg/childmomentsnap/feature/home/family/FamilyScreenTest.kt)와 [권한 변경 중 화면 이탈과 차단·새로고침 실패 뒤에도 쓰기 제한 유지](../../../core/data/src/test/kotlin/com/jg/childmomentsnap/core/data/journal/JournalServiceTest.kt) | 두 기기의 승인 전후와 재접속 |
-| [#8 AI 사용량](https://github.com/camai/ChildMomentSnap/issues/8) | #6 | [동의, 중복 요청, 취소·실패·철회, 수신 확인 한 번만 차감](../../../supabase/functions/diary-draft/tests/local.ts) | 실제 모델 계약·비용과 월 한도 결정 |
+| [#7 초대·승인](https://github.com/camai/ChildMomentSnap/issues/7) | #6 · #4 | [읽기 전용 기본값, 같은 이름의 신청자 구별, 수락과 승인 분리, 관리자 이전과 접근 회수](../../../feature/home/src/test/java/com/jg/childmomentsnap/feature/home/family/FamilyScreenTest.kt)와 [권한 변경 중 화면 이탈과 차단·새로고침 실패 뒤에도 쓰기 제한 유지](../../../core/data/src/test/kotlin/com/jg/childmomentsnap/core/data/journal/JournalServiceTest.kt) | 두 기기의 승인 전후와 재접속 |
+| [#8 AI 사용량](https://github.com/camai/ChildMomentSnap/issues/8) | #6 | [동의, 월 한도·잔여 횟수, 중복 요청, 취소·실패·철회, 수신 확인 한 번만 차감](../../../supabase/functions/diary-draft/tests/local.ts) | 실제 모델 계약·비용과 월 한도 결정 |
 | [#9 음성·AI 편집](https://github.com/camai/ChildMomentSnap/issues/9) | #5 · #8 | [전사문 수정 후 재확인, 동의, 초안 복원, 원문 비교·수정·신고, 두 번 눌러도 한 건 저장](../../../app/src/test/java/com/jg/childmomentsnap/DraftReviewFlowTest.kt) | 기기 음성 인식과 실제 생성 시간·정확도 |
-| [#10 가족 동기화](https://github.com/camai/ChildMomentSnap/issues/10) | #5 · #7 | [별도 앱 저장소로 한 글을 수정하고 오프라인 공유·권한 회수·비공개 전환 확인](../../../core/data/src/localTest/kotlin/com/jg/childmomentsnap/core/data/journal/AndroidFamilyLocalTest.kt) | 실제 두 휴대폰의 충돌·재부팅·망 전환 |
+| [#10 가족 동기화](https://github.com/camai/ChildMomentSnap/issues/10) | #5 · #7 | [편집 중 연결이 끊겨도 불러온 사진과 글을 함께 저장](../../../app/src/test/java/com/jg/childmomentsnap/FamilyOfflineEditTest.kt), [기기별 저장소에서 재연결 후 공유·권한 회수·비공개 전환 확인](../../../core/data/src/localTest/kotlin/com/jg/childmomentsnap/core/data/journal/AndroidFamilyLocalTest.kt) | 실제 두 휴대폰의 충돌·재부팅·망 전환 |
 | [#11 아이별 앨범](https://github.com/camai/ChildMomentSnap/issues/11) | #10 | [형제자매 일기 한 편, 월 경계, 첫·최근 글, 예전 시각, 넓은 화면의 숨김과 원문 재열기](../../../feature/home/src/test/java/com/jg/childmomentsnap/feature/home/album/MonthlyAlbumTest.kt)과 [보호자 둘과 읽기 전용 한 명의 아이별 합계·첫 글·최근 글 대조](../../../core/data/src/localTest/kotlin/com/jg/childmomentsnap/core/data/journal/AndroidFamilyLocalTest.kt) | 실제 가족이 각자 기기에서 확인 |
 | [#12 다자녀 가정 과제](https://github.com/camai/ChildMomentSnap/issues/12) | 없음 | [월초 첫 글 찾기, 공개 범위 이해, 중단과 결과 내보내기](../../../design/research/index.html), [익명 응답의 순서별 집계와 중복 검사](../../../design/research/summarize.cjs) | 실제 참여자와 35일 관찰 결과 |
 | [#13 자동 검사·서명](https://github.com/camai/ChildMomentSnap/issues/13) | 없음 | [포크 전용 자동 검사](../../../.github/workflows/sonarcloud-analyze.yml), [웹·앱 공개 설정 대조와 임시 키 서명 검증](../../../release/bundle.mjs) | 원격 CI, Play Console 요건과 실제 업로드 키 |
@@ -31,25 +31,25 @@
 **직접 쓰기와 아이별 앨범은 서버 없이 확인할 수 있습니다.** 가족 공유 검사는 이 컴퓨터에서 실행한 [로컬 Supabase](../../../supabase/README.md)를 사용했습니다. AI 응답에는 예시 문장을 썼습니다. 아래 APK와 AAB에는 운영 서버 설정이 없어서 가족 공유와 실제 AI 생성을 쓸 수 없습니다.
 
 - **Android**는 [실제 앱 진입점](../../../app/src/main/java/com/jg/childmomentsnap/apps/ui/CmsApp.kt)에서 일기, 돌아보기, 가족 탭으로 연결됩니다. [Robolectric 검사](../../../app/src/test/java/com/jg/childmomentsnap/ExternalPickerRecoveryTest.kt)에서는 사진과 카메라 결과를 모의로 돌려주고 화면을 다시 만들어 입력이 남는지 확인했습니다. [AI 편집 검사](../../../app/src/test/java/com/jg/childmomentsnap/DraftReviewFlowTest.kt)에서는 확인한 문장과 사진만 전송하고, 신고 뒤 수정한 글이 한 편만 저장됐습니다. 계정을 바꾼 뒤 현재 계정 조회가 실패해도 이전 계정의 삭제 확인을 마칠 수 있게 했습니다.
-- **서버**는 데이터베이스 변경 10개를 기존 9개에서 갱신하는 경로와 빈 환경에서 시작하는 경로로 나눠 검사했습니다. 두 환경 모두 SQL 검사 298건이 통과했습니다. 별도로 Deno 검사 25건이 통과했습니다. 동시에 같은 초안을 두 번 요청하고 두 번 수신 확인해도 한 번만 차감됐습니다.
+- **서버**는 기존 변경 10개에 [11번째 권한 회수 처리](../../../supabase/migrations/20261216120900_access_revocation.sql)를 추가하는 경우와 빈 환경에서 11개를 모두 적용하는 경우로 나눠 검사했습니다. 두 환경에서 각각 SQL 검사 336건이 통과했습니다. 별도로 Deno 검사 26건이 통과했습니다. 동시에 같은 초안을 두 번 요청하고 두 번 수신 확인해도 한 번만 차감됐습니다.
 - **인증과 가족 공유**는 로컬 메일함에서 가입 링크를 확인하고, 별도 계정으로 가입 전후의 접근 범위를 검사했습니다. 보호자 둘과 읽기 전용 한 명이 두 아이의 앨범에서 같은 기록을 확인했습니다. 시험용 가족을 닫을 때 요청 직전·응답 직후에 연결이 끊긴 경우를 재현했습니다. 장애가 계속되면 관리자 계정을 남기고 복구한 뒤 정리했습니다. 마지막 검사 후 임시 로그인, 가족, 사진과 정리 대기 건은 0건입니다.
-- **웹과 출시 도구**는 Node.js 검사 40건이 통과했습니다. Chrome에서 삭제 요청 41가지 상황은 모의 응답으로 확인했습니다. 별도로 로컬 서버에 일반 계정과 마지막 관리자의 실제 삭제 요청을 각각 한 건씩 접수했습니다. 개인정보 안내와 이메일 확인 화면은 8가지 조건에서 확인했습니다.
-- **바탕화면 검토본**은 Chrome과 macOS WKWebView에서 너비 320·414·1280으로 열었습니다. 일기 작성, 비공개 기본값, 읽기 전용 화면, 지난달 원문과 스토어 자료로 연결됩니다. 실제 참여자의 의견과 재방문 기록은 아직 없습니다.
+- **웹과 출시 도구**는 Node.js 검사 42건이 통과했습니다. Chrome에서 삭제 요청 41가지 상황은 모의 응답으로 확인했습니다. 별도로 로컬 서버에 일반 계정과 마지막 관리자의 실제 삭제 요청을 각각 한 건씩 접수했습니다. 개인정보 안내와 이메일 확인 화면은 8가지 조건에서 확인했습니다.
+- **바탕화면 검토본**은 Chrome과 macOS WKWebView에서 너비 320·414·1280으로 열었습니다. ‘나만 보기’ 기본값과 읽기 전용 화면, 지난달 원문과 스토어 자료를 확인했습니다. Chrome에서는 재연결 후 편집 화면에서 저장하는 경우와 상세 화면에서 다시 반영하는 경우를 따로 검사했습니다. 실제 참여자의 의견과 재방문 기록은 아직 없습니다.
 
 ### 앱 빌드와 서명
 
-- JDK 17과 21에서 각각 같은 단위 검사 257건이 통과했습니다. 실패와 건너뜀은 없습니다. 일곱 모듈의 Lint 결과는 오류 0건, 경고 103건, 참고 1건입니다. Debug 앱과 기기 검사 APK를 빌드했습니다. 기기 설치는 진행하지 않았습니다.
+- JDK 17과 21에서 각각 같은 단위 검사 260건이 통과했습니다. 실패와 건너뜀은 없습니다. 일곱 모듈의 Lint 결과는 오류 0건, 경고 103건, 참고 1건입니다. Debug 앱과 기기 검사 APK를 빌드했습니다. 기기 설치는 진행하지 않았습니다.
 - [포크의 자동 검사 설정](../../../.github/workflows/sonarcloud-analyze.yml)은 actionlint를 통과했습니다. JDK 21로 빌드 명령을 로컬에서 실행했습니다. GitHub Actions 실행과 Sonar 품질 판정은 남았습니다.
 - 앱 식별자는 `com.jg.childmomentsnap`, 버전은 `1.0 (1)`입니다. 최소 API 27, 대상 API 36입니다. APK 정렬과 64비트 네이티브 라이브러리 8개의 적재 정렬, 번들의 `PAGE_ALIGNMENT_16K`를 확인했습니다. [16KB 기기 실행](https://developer.android.com/guide/practices/page-sizes?hl=ko)은 아직 확인하지 못했습니다.
 - 이전 Google 인증 파일이 앱 리소스에 들어오면 빌드가 중단됩니다. 업로드 서명을 요청한 경우에는 서명값이 빠져도 중단됩니다. 별도 시험 폴더에서 일회용 키로 APK와 AAB를 서명해 인증서를 대조한 뒤 키를 폐기했습니다. 아래 Release 파일은 기본 설정으로 만든 미서명 파일입니다. 이전 공개 이력의 Google 인증 정보와 서명 설정은 사용 이력을 확인하고 유효한 값을 교체해야 합니다.
 
 | 최종 로컬 파일 | SHA-256 |
 |---|---|
-| Debug APK | `a080a372f97a4de024a75979e8f38572abce20cf7d2510a7c6013d95ad0b55a2` |
-| 미서명 Release APK | `b0930d87cc2e961d7b53cc67b0adafa3bafbe31977a1b5ab4f16988aa0612e20` |
-| 미서명 Release AAB | `b95d4e60fd2fabf7730a0a411ae8d3bbae088952dfd321a376bdd97b4155ce26` |
+| Debug APK | `162d458cdf6f733e87ffdc2afbeeaad1e5932c47ef776fcd0f0c1cf2dbd01d9c` |
+| 미서명 Release APK | `9437cef595448e08e6e3b4747672401203393ddc568c7af2ee746f60ca887e14` |
+| 미서명 Release AAB | `1692471f8a6f6ab7ae6af2add810aac9e2743418f67f7653fff8234c792052cb` |
 
-검사한 입력 524개의 SHA-256은 `b3fcc62711f3f281558017a4e6d6659124c0e0fcdaa4362aeda40330962da2d4`입니다. 문서와 로컬 비밀 설정을 제외한 앱·서버·웹·출시 도구·빌드 파일의 경로와 해시를 정렬해 계산했습니다. 검사한 컴퓨터에는 파일별 목록이 `.git/qa/play-finish-20261216/tested-sources.json`에 있습니다.
+검사한 입력 527개의 SHA-256은 `19673d87b8bf16d2c4081a1d5208dcfe4aeead5b3213e06e74bbe2e588b90aa0`입니다. 문서와 로컬 비밀 설정을 제외한 앱·서버·웹·출시 도구·빌드 파일의 경로와 해시를 정렬해 계산했습니다. 검사한 컴퓨터에는 파일별 목록이 `.git/qa/play-finish-20261216/tested-sources.json`에 있습니다.
 
 ### 로컬에서 나눈 검토 순서
 
@@ -60,11 +60,11 @@
 | `play-build` · `119f39b` | camai의 `main` | 포크 자동 검사, 기기·서버 설정 분리, 인증 파일 제외. 71건 통과 |
 | `play-compat` · `53a91f4` | `play-build` | 기존 사진·음성 경로와 Android SDK 호환. 110건 통과 |
 | `play-preserve` · `429611a` | `play-compat` | 기존 일기와 사진 이전. 139건 통과 |
-| `play-journal` · `d14e974` | `play-preserve` | 오프라인 쓰기, 동기화와 앨범 집계. 195건 통과 |
-| `play-android` · `1659433` | `play-journal` | Material 3 화면, AI 편집, 권한과 계정 전환. 257건 통과 |
-| `play-server` · `eb8f88a` | `play-build` | 가입 메일, 권한, AI 사용량, 신고와 삭제 |
-| `play-privacy` · `3435148` | `play-server` | 개인정보 안내와 브라우저의 가입 확인·계정 삭제 |
-| `play-preview` · `4041bc9` | `play-build` | 웹 시안, 앨범 비교와 스토어 그림 |
+| `play-journal` · `16f0ff4` | `play-preserve` | 오프라인 쓰기, 동기화와 앨범 집계. 195건 통과 |
+| `play-android` · `a7e8d99` | `play-journal` | Material 3 화면, AI 편집, 권한과 계정 전환. 260건 통과 |
+| `play-server` · `fe7bd8c` | `play-build` | 가입 메일, 권한, AI 사용량, 신고와 삭제 |
+| `play-privacy` · `96ee67c` | `play-server` | 개인정보 안내와 브라우저의 가입 확인·계정 삭제 |
+| `play-preview` · `a01b95e` | `play-build` | 웹 시안, 앨범 비교와 스토어 그림 |
 
 `codex/play-v1`은 기존 작업 위에 각 변경을 모아 확인한 로컬 통합본입니다. Android와 서버 양쪽을 쓰는 [연동 검사](../../../supabase/tests/android_family.py), [검토본 생성](../../../release/prepare.mjs)과 [서명 도구](../../../release/bundle.mjs)는 관련 브랜치의 변경을 함께 적용한 뒤 검토합니다. 통합본 전체를 하나의 PR로 올리지 않습니다.
 
@@ -139,6 +139,8 @@
 | 한 달 뒤 다시 보고 싶은 일을 먼저 묻습니다. [첫·최근 카드가 있는 안](../../../design/index.html#month)과 [달력만 있는 안](../../../design/index.html#calendar)을 참가자마다 순서를 바꿔 보여주고 월초 원문을 찾게 합니다. | 탐색 성공·소요 시간, 다시 본 이유와 불편했던 순간을 기록합니다. 카드가 방해된다면 달력을 먼저 배치합니다. |
 
 시안 두 개에 같은 사진이 나오므로 두 번째로 찾을 때는 이미 위치를 알 수 있습니다. 처음 보여준 화면의 결과로 탐색 시간과 성공 여부를 비교합니다. 두 번째 화면을 본 뒤에는 어떤 쪽을 다시 쓰고 싶은지와 그 이유를 묻습니다.
+
+이번 조사는 ‘나만 보기’를 기본값으로 씁니다. ‘가족’으로 시작하던 이전 조사 결과는 브라우저에 별도로 남아 있습니다. 두 버전의 CSV를 함께 넣으면 집계를 중단합니다.
 
 [결과 집계 도구](../../../design/research/summarize.cjs)에 브라우저마다 마지막에 내보낸 CSV 하나씩만 넣습니다. 예를 들어 `node design/research/summarize.cjs phone1.csv phone2.csv`로 전체와 제시 순서별 결과를 봅니다. 내용이 같은 익명 응답 두 개를 구분할 수 없으면 도구가 멈춥니다. 원본에서 같은 기록을 두 번 내보냈는지 확인하세요.
 

@@ -3,6 +3,25 @@ package com.jg.childmomentsnap.feature.home.journal
 import com.jg.childmomentsnap.core.data.cloud.ServiceError
 import com.jg.childmomentsnap.core.data.photo.PhotoException
 import com.jg.childmomentsnap.core.data.photo.PhotoFailure
+import com.jg.childmomentsnap.core.model.DraftStatus
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
+
+internal fun DraftStatus.quotaLabel(): String {
+    val limit = monthlyLimit?.takeIf { it >= remaining && it > 0 }?.let { "${it}회 중 " }.orEmpty()
+    val reset = resetAt?.let {
+        try {
+            OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.of("Asia/Seoul"))
+                .format(DateTimeFormatter.ofPattern("M월 d일", Locale.KOREA))
+        } catch (_: DateTimeParseException) {
+            null
+        }
+    }
+    return "이번 달 $limit${remaining}회 남음" + (reset?.let { " · $it 갱신 (한국 시간)" } ?: "")
+}
 
 internal fun journalMessage(error: Throwable): String = when (error) {
     is PhotoException -> when (error.reason) {
@@ -18,6 +37,7 @@ internal fun journalMessage(error: Throwable): String = when (error) {
         "duplicate_nickname" -> "이미 쓰는 별명이에요. 다른 별명으로 구분해 주세요."
         "verify_email" -> "메일에서 가입을 확인한 다음 로그인해 주세요."
         "signed_out", "UNAUTHORIZED" -> "다시 로그인해 주세요."
+        "edit_photo_unavailable" -> "기존 사진을 받지 못했어요. 연결한 뒤 다시 저장하거나 다른 사진을 선택해 주세요. 입력한 글은 그대로 있어요."
         "offline" -> "인터넷 연결을 확인하고 다시 시도해 주세요."
         "unconfigured", "UNAVAILABLE" -> "서비스 준비 중이에요. 사진이나 글은 직접 저장할 수 있어요."
         "invalid_credentials", "email_not_confirmed" -> "이메일 인증과 비밀번호를 확인해 주세요."

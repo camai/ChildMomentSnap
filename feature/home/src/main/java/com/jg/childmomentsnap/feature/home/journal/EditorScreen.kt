@@ -31,9 +31,6 @@ import com.jg.childmomentsnap.core.ui.component.home.MomentsArt
 import com.jg.childmomentsnap.core.ui.component.home.MomentsIcon
 import com.jg.childmomentsnap.feature.home.voice.VoiceMemo
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Composable
@@ -45,7 +42,7 @@ internal fun EditorScreen(vm: JournalViewModel, editor: JournalEditor) {
     var listening by remember { mutableStateOf(false) }
     var pickDate by remember { mutableStateOf(false) }
     val choice = editor.deviceChoice(state.userId, journal.localChildren)
-    var confirm by remember(editor.saveId, choice, state.userId, state.familyId, state.scopeVersion) {
+    var confirm by remember(editor.saveId, choice, state.userId, state.familyId, state.scopeVersion, state.online) {
         mutableStateOf<FamilyState?>(null)
     }
     var close by remember { mutableStateOf(false) }
@@ -195,7 +192,9 @@ internal fun EditorScreen(vm: JournalViewModel, editor: JournalEditor) {
     if (close) ConfirmDialog("작성을 그만둘까요?", "저장하지 않은 변경은 사라져요.", "그만두기",
         { close = false }, { close = false; vm.closeEditor() })
     confirm?.let { audience ->
+        val published = editor.original?.remoteRevision != null
         val label = when {
+            editor.shared && !audience.online -> if (published) "변경 대기로 저장할까요?" else "공유 대기로 저장할까요?"
             editor.shared -> "가족 일기에 저장할까요?"
             choice == DeviceDiaryChoice.MOVE_TO_ACCOUNT -> "이 계정의 일기로 옮길까요?"
             choice == DeviceDiaryChoice.KEEP_ON_DEVICE -> "기기 일기로 계속 저장할까요?"
@@ -210,10 +209,12 @@ internal fun EditorScreen(vm: JournalViewModel, editor: JournalEditor) {
             if (choice == DeviceDiaryChoice.MOVE_TO_ACCOUNT && !editor.shared) {
                 add("‘나만 보기’ 일기는 이 기기에만 남아요. 새 휴대폰에서 로그인해도 복구할 수 없어요.")
             }
-            if (editor.shared) {
+            if (editor.shared && !audience.online) {
+                add(if (published) "수정한 내용이 반영될 때까지 가족에게 이전 글과 사진이 보여요." else "지금은 나만 볼 수 있어요.")
+                add("다시 연결한 뒤 공개 대상을 확인하고 보내 주세요. 보내면 현재 가족과 나중에 승인받은 가족 모두가 볼 수 있어요.")
+            } else if (editor.shared) {
                 add(audience.audienceText())
-                if (!audience.online) add("지금은 공유 대기로 저장해요. 다시 연결되면 공개 대상을 확인하고 올려 주세요.")
-            } else if (editor.original?.remoteRevision != null) {
+            } else if (published) {
                 add("서버에 반영되면 다른 가족은 이 글과 사진을 볼 수 없어요. 반영 전에는 이전 글과 사진이 계속 보여요.")
             }
         }.joinToString("\n")
@@ -253,7 +254,7 @@ private fun PhotoOptions(editor: JournalEditor, vm: JournalViewModel, enabled: B
     }
     if (editor.photo.isNotEmpty()) key(editor.photo, editor.photoRevision) {
         var broken by remember { mutableStateOf(false) }
-        DiaryImage(editor.photo, vm::photo, Modifier.fillMaxWidth().heightIn(max = 380.dp)
+        DiaryImage(editor.photo, vm::editorPhoto, Modifier.fillMaxWidth().heightIn(max = 380.dp)
             .aspectRatio(1.25f).clip(MaterialTheme.shapes.large), fit = true, onBroken = { broken = it })
         if (broken) Text("사진을 다시 골라 연결해 주세요. 글과 날짜는 그대로 남아요.")
     }
@@ -323,14 +324,7 @@ private fun DraftOptions(vm: JournalViewModel, editor: JournalEditor, listening:
         }
         return
     }
-    val reset = status.resetAt?.let { time ->
-        safeRunCatching {
-            Instant.parse(time).atZone(ZoneId.of("Asia/Seoul"))
-                .format(DateTimeFormatter.ofPattern("M월 d일"))
-        }.getOrNull()
-    }
-    Text("이번 달 ${status.remaining}회 남음" + (reset?.let { " · $it 갱신" } ?: ""),
-        style = MaterialTheme.typography.titleMedium)
+    Text(status.quotaLabel(), style = MaterialTheme.typography.titleMedium)
     if (status.remaining <= 0) {
         Text("이번 달 AI 초안을 모두 썼어요. 직접 쓰기와 돌아보기는 언제든 이용할 수 있어요.")
         TextButton(onClick = { vm.family(com.jg.childmomentsnap.core.model.FamilyAction.Refresh) },

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -188,6 +189,9 @@ class FamilyScreenTest {
         compose.onNodeWithText("초대가 만료됐어요", substring = true).assertIsDisplayed()
         compose.runOnIdle { state = state.copy(joinStatus = "used") }
         compose.onNodeWithText("이미 사용한 코드예요", substring = true).assertIsDisplayed()
+        compose.runOnIdle { state = state.copy(joinStatus = "revoked") }
+        compose.onNodeWithText("가족 접근 권한이 회수됐어요.", substring = true).assertIsDisplayed()
+        assertNoFamilyData()
     }
 
     @Test
@@ -206,6 +210,28 @@ class FamilyScreenTest {
         click("초대 내용 확인")
         confirm("초대 코드 만들기")
         compose.runOnIdle { assertEquals(FamilyAction.Invite("guardian"), actions.last()) }
+    }
+
+    @Test
+    fun sameDisplayNameCanBeMatchedToTheRightPendingInvitationWithoutExposingFamilyData() {
+        val first = invite.copy(id = "17ab42c0-f1ef-4ca9-833e-569e6997c002")
+        val second = invite.copy(id = "9cfe1319-4bcd-4c70-a103-a24f23b12e86")
+        state = account.copy(joinStatus = "accepted", joinReference = "9cfe1319")
+        show()
+        compose.onNodeWithText("초대 확인 표시 9CFE-1319").assertExists()
+        compose.onNodeWithText("초대 확인 표시 17AB-42C0").assertDoesNotExist()
+        assertNoFamilyData()
+        compose.runOnIdle { state = state.copy(joinStatus = "cancelled") }
+        compose.onNodeWithText("초대 확인 표시 9CFE-1319").assertDoesNotExist()
+        compose.runOnIdle { state = admin.copy(invites = listOf(first, second)) }
+        compose.onNodeWithText("초대 확인 표시 17AB-42C0").assertExists()
+        compose.onNodeWithText("초대 확인 표시 9CFE-1319").assertExists()
+        compose.onAllNodesWithText("가입 승인")[1].performScrollTo().performClick()
+        dialogContains("9CFE-1319")
+        dialogContains("표시가 없다면")
+        dialogContains("승인을 미뤄 주세요")
+        confirm("승인하기")
+        compose.runOnIdle { assertEquals(FamilyAction.Approve(second.id), actions.single()) }
     }
 
     @Test
@@ -289,8 +315,10 @@ class FamilyScreenTest {
     @Test
     @Config(qualifiers = "w320dp-h800dp")
     fun settingsRequireConfirmationToRevokeConsentOrCloseFamilyAtDoubleFontSize() {
-        show(fontScale = 2f, draft = DraftStatus(enabled = true, consented = true, remaining = 0))
+        show(fontScale = 2f, draft = DraftStatus(enabled = true, consented = true, remaining = 0,
+            monthlyLimit = 8, resetAt = "2026-12-31T15:00:00Z"))
         compose.onNodeWithContentDescription("내 설정").performClick()
+        compose.onNodeWithText("이번 달 8회 중 0회 남음 · 1월 1일 갱신 (한국 시간)").performScrollTo().assertIsDisplayed()
         click("AI 전송 동의 철회")
         confirm("동의 철회하기")
         compose.runOnIdle { assertEquals(1, revoked) }

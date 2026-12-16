@@ -51,7 +51,8 @@ class DraftService @Inject internal constructor(
         notice = json.optional("notice"),
         remaining = json.getInt("remaining"),
         resetAt = json.optional("resetAt"),
-        pendingRevocation = pending(user)
+        pendingRevocation = pending(user),
+        monthlyLimit = json.optInt("monthlyLimit").takeIf { it > 0 }
     )
 
     fun pending(user: String) = preferences.getBoolean(user, false)

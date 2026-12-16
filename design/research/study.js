@@ -36,7 +36,7 @@ const Study = (() => {
     if (!['AB','BA'].includes(order)) throw Error('Invalid order');
     return {
       step:'intro', order, round:0, age:'', motive:'', starts:null, elapsed:null, result:'', route:'',
-      trialChoice:'', reason:'', day:16, kids:[], photo:'', note:'', scope:1, initialScope:null, prediction:null,
+      trialChoice:'', reason:'', day:16, kids:[], photo:'', note:'', scope:0, initialScope:null, prediction:null,
       saved:null, savedOK:null, openedKids:[], siblingsOK:null, invitedPrediction:null, viewerOK:null, difficulties:[],
       filter:0, detail:null, daily:null
     };
@@ -113,7 +113,8 @@ const Study = (() => {
     saved:'어제 두 아이의 블록 사진 비공개 저장', date:'기록일 선택', photo:'사진 선택', tags:'두 아이 표시',
     initialScope:'예상할 때 고른 공개 범위', before:'저장 전 예상', beforeMatch:'저장 전 일치 여부',
     finalScope:'최종 공개 범위', children:'두 아이의 앨범에서 같은 글 찾기', childCount:'각각 찾은 아이 수',
-    after:'승인 후 예상', afterMatch:'승인 후 일치 여부', viewer:'읽기 전용으로 첫 가족 글 열기', difficulty:'어려웠던 단계'
+    after:'승인 후 예상', afterMatch:'승인 후 일치 여부', viewer:'읽기 전용으로 첫 가족 글 열기', difficulty:'어려웠던 단계',
+    defaultScope:'새 글의 기본 공개 범위'
   };
   function row(state, now, completed) {
     const actual = state.saved ? Number(!state.saved.private) : null;
@@ -132,7 +133,7 @@ const Study = (() => {
       children:outcome(state.siblingsOK),
       childCount:state.siblingsOK == null && state.openedKids.length === 0 ? '' : String(state.openedKids.length),
       after:after[state.invitedPrediction] || '', afterMatch:match(state.invitedPrediction, actual == null ? null : actual === 0 ? 1 : 0),
-      viewer:outcome(state.viewerOK), difficulty:state.difficulties.join(' · ')
+      viewer:outcome(state.viewerOK), difficulty:state.difficulties.join(' · '), defaultScope:scopes[0]
     };
   }
   // The report is imported only from this browser. Reject unexpected or free-form
@@ -144,10 +145,11 @@ const Study = (() => {
     result:[...outcomes,'건너뜀','중단'], route:['첫 기록','최근 기록','목록','달력'],
     preference:['A','B',...preference.slice(2)], reason:reasons, saved:outcomes, date:outcomes,
     photo:outcomes, tags:outcomes, initialScope:scopes, before, beforeMatch:matches, finalScope:scopes,
-    children:outcomes, childCount:['0','1','2'], after, afterMatch:matches, viewer:outcomes
+    children:outcomes, childCount:['0','1','2'], after, afterMatch:matches, viewer:outcomes, defaultScope:scopes
   };
   function validRow(record) {
-    if (!record || !record.age || !record.order || Object.keys(record).length !== Object.keys(columns).length) return false;
+    if (!record || !record.age || !record.order || !record.defaultScope ||
+        Object.keys(record).length !== Object.keys(columns).length) return false;
     return Object.keys(columns).every(name => {
       const value = record[name];
       if (value === '') return true;
@@ -155,6 +157,17 @@ const Study = (() => {
       if (name === 'seconds') return /^\d{1,9}\.\d$/.test(value);
       if (name === 'difficulty') return value.split(' · ').every(item => obstacles.includes(item));
       return allowed[name].includes(value);
+    });
+  }
+  // Only the old browser key contained unversioned responses. A participant's
+  // choices cannot tell us which default they saw at the start of the task.
+  function storedRows(data, legacy = false) {
+    if (!Array.isArray(data)) throw Error('Invalid local report');
+    return data.map(record => {
+      if (legacy && Object.hasOwn(record, 'defaultScope')) throw Error('Unexpected default');
+      const row = legacy ? {...record, defaultScope:scopes[1]} : record;
+      if (!validRow(row) || row.defaultScope !== scopes[legacy ? 1 : 0]) throw Error('Invalid local response');
+      return row;
     });
   }
   function summarize(rows, variant) {
@@ -173,5 +186,5 @@ const Study = (() => {
       .map(record => record.map(cell).join(',')).join('\r\n') + '\r\n';
   }
   return {ages, motives, reasons, obstacles, scopes, before, after, preference, samples, target, kids,
-    photos, titles, notes, labels, columns, orderFor, fresh, start, entries, missingChild, open, advanceAlbum, save, row, validRow, summarize, csv};
+    photos, titles, notes, labels, columns, orderFor, fresh, start, entries, missingChild, open, advanceAlbum, save, row, validRow, storedRows, summarize, csv};
 })();

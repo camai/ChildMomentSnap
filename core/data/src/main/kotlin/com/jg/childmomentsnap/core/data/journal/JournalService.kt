@@ -23,6 +23,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+// 편집 화면이 이미 읽은 작성자 본인의 사진 한 장만 같은 수정 요청에서 재사용한다.
+class EditPhoto internal constructor(
+    private val entry: JournalMoment,
+    private val editId: String,
+    private val scopeVersion: Long,
+    val bytes: ByteArray
+) {
+    internal fun matches(input: JournalInput, account: FamilyState): Boolean =
+        editId == input.id && entry == input.original && entry.photo == input.photo && !input.photoReselected &&
+            entry.authorId == account.userId && entry.familyId == account.familyId &&
+            account.canWrite && scopeVersion == account.scopeVersion
+}
+
 data class JournalView(
     val family: FamilyState = FamilyState(),
     val entries: List<JournalMoment> = emptyList(),
@@ -287,12 +300,32 @@ class JournalService @Inject internal constructor(
         return bytes
     }
 
-    suspend fun save(input: JournalInput, audience: FamilyState): Boolean = withContext(Dispatchers.IO) {
+    suspend fun readEditPhoto(entry: JournalMoment, editId: String): EditPhoto {
+        fun allowed(data: FamilyData): Boolean = data.state.canWrite && entry.canEdit &&
+            entry.authorId == data.state.userId && entry.familyId == data.state.familyId &&
+            data.entries.any { it.key == entry.key && it.authorId == entry.authorId && it.canEdit &&
+                it.remoteRevision == entry.remoteRevision && it.photo == entry.photo }
+        val before = family.value
+        check(allowed(before))
+        val bytes = readPhoto(entry.photo)
+        val after = family.value
+        check(allowed(after) && before.state.scopeVersion == after.state.scopeVersion)
+        return EditPhoto(entry, editId, after.state.scopeVersion, bytes)
+    }
+
+    suspend fun save(
+        input: JournalInput, audience: FamilyState, prepared: EditPhoto? = null
+    ): Boolean = withContext(Dispatchers.IO) {
         hydrate()
         val current = family.value.state
         check(current.userId == audience.userId)
         if (input.shared || input.original?.familyId != null) checkScope(current, audience)
-        val downloaded = if (input.photo.startsWith("family:")) readPhoto(input.photo) else null
+        val downloaded = when {
+            !input.photo.startsWith("family:") -> null
+            prepared?.matches(input, current) == true -> prepared.bytes
+            !current.online -> throw ServiceError("edit_photo_unavailable")
+            else -> readPhoto(input.photo)
+        }
         val entry = local.save(input, current, downloaded)
         sendIfConfirmed(entry, audience)
     }

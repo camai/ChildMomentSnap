@@ -24,7 +24,8 @@ data class FamilyState(
     val joinStatus: String? = null,
     val inviteCode: String? = null,
     val online: Boolean = false,
-    val pendingDeletion: Boolean = false
+    val pendingDeletion: Boolean = false,
+    val joinReference: String? = null
 ) {
     val canWrite: Boolean get() = role != "viewer" && (familyId == null || role in setOf("admin", "guardian"))
     val admin: Boolean get() = role == "admin"
@@ -58,5 +59,6 @@ data class DraftStatus(
     val notice: String? = null,
     val remaining: Int = 0,
     val resetAt: String? = null,
-    val pendingRevocation: Boolean = false
+    val pendingRevocation: Boolean = false,
+    val monthlyLimit: Int? = null
 )

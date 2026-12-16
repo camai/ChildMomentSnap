@@ -244,7 +244,11 @@ export function createHandler(
       return reply({
         error: issue.code,
         ...(issue.code === "LIMIT_REACHED"
-          ? { remaining: 0, resetAt: issue.resetAt }
+          ? {
+            monthlyLimit: issue.monthlyLimit,
+            remaining: 0,
+            resetAt: issue.resetAt,
+          }
           : {}),
       }, errorStatus[issue.code]);
     }

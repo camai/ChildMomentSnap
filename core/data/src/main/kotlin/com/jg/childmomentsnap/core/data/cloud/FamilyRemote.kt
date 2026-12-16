@@ -18,6 +18,7 @@ private fun <T> JSONArray.objects(map: (JSONObject) -> T) = List(length()) { map
 
 internal fun parseFamily(data: JSONObject): FamilyState {
     val familyId = data.optional("family_id")
+    val joinStatus = data.optional("join_status")
     return FamilyState(
         configured = true,
         userId = data.getString("user_id"),
@@ -37,7 +38,8 @@ internal fun parseFamily(data: JSONObject): FamilyState {
                 it.optional("display_name"), it.getString("expires_at"))
         },
         pendingTransferTo = data.optional("pending_transfer_to"),
-        joinStatus = data.optional("join_status"),
+        joinStatus = joinStatus,
+        joinReference = if (familyId == null && joinStatus == "accepted") data.optional("join_reference") else null,
         online = true
     )
 }

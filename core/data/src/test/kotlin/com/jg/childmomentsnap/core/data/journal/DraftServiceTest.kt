@@ -69,7 +69,7 @@ class DraftServiceTest {
     private val suggestion = "눈사람을 함께 만든 하루였다."
     private val status = DraftStatus(
         enabled = true, consented = true, policyVersion = "policy-v1", notice = "전송 안내",
-        remaining = 2, resetAt = "2026-12-31T15:00:00Z"
+        remaining = 2, resetAt = "2026-12-31T15:00:00Z", monthlyLimit = 8
     )
     private val settings = ServiceSettings("https://draft.invalid", "sb_publishable_test", false)
     private val vault = object : SessionVault {
@@ -112,7 +112,7 @@ class DraftServiceTest {
     private fun state(value: DraftStatus = status) = JSONObject()
         .put("enabled", value.enabled).put("consented", value.consented)
         .put("policyVersion", value.policyVersion).put("notice", value.notice)
-        .put("remaining", value.remaining).put("resetAt", value.resetAt)
+        .put("remaining", value.remaining).put("resetAt", value.resetAt).put("monthlyLimit", value.monthlyLimit)
 
     private fun json(body: JSONObject, code: Int = 200) = Reply(body.toString().toByteArray(), code)
 
@@ -215,6 +215,7 @@ class DraftServiceTest {
         assertEquals(suggestion, result.text)
         assertEquals(requestId, result.requestId)
         assertEquals(receipt, result.deliveryId)
+        assertEquals(8, result.status.monthlyLimit)
         assertEquals(2, result.status.remaining)
     }
 
@@ -343,6 +344,7 @@ class DraftServiceTest {
         val attempts = AtomicInteger()
         reply = { if (attempts.incrementAndGet() == 1) throw IOException() else success(it) }
         val acknowledged = service.acknowledge(account, result)
+        assertEquals(8, acknowledged.monthlyLimit)
         assertEquals(1, acknowledged.remaining)
         assertEquals(listOf("status", "generate", "ack", "ack"), actions)
         assertEquals(initialReads, reads.get())

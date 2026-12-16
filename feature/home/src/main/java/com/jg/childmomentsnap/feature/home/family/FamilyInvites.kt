@@ -41,6 +41,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// This identifier belongs to the invitation. Never show part of the secret acceptance code.
+private val inviteReferencePattern = Regex("[0-9a-fA-F]{8}")
+
+internal fun inviteReference(value: String?): String? =
+    value?.takeIf(inviteReferencePattern::matches)?.uppercase(Locale.ROOT)
+        ?.chunked(4)?.joinToString("-")
+
 @Composable
 internal fun FamilyInvites(state: FamilyState, busy: Boolean, onAction: (FamilyAction) -> Unit) {
     val names = state.children.joinToString(" · ") { it.nickname }
@@ -133,9 +140,17 @@ private fun InviteRow(
     }
     if (status == "accepted") {
         if (name != null && invite.role in setOf("viewer", "guardian")) {
+            val reference = inviteReference(invite.id.substringBefore('-'))
+            val verify = if (reference != null) {
+                Hint("초대 확인 표시 $reference")
+                "초대받은 가족의 화면에도 $reference 표시가 있는지 확인해 주세요. " +
+                    "표시가 없다면 초대받은 분이 직접 수락했는지 물어보세요. 누구인지 확실하지 않으면 승인을 미뤄 주세요."
+            } else {
+                "이름은 본인이 정한 별명이에요. 초대받은 가족이 직접 수락했는지 확인해 주세요."
+            }
             ConfirmAction(
                 "가입 승인",
-                "$name 님을 $role 역할로 승인해요. $scope",
+                "$name 님을 $role 역할로 승인해요. $verify\n$scope",
                 enabled = !busy,
                 confirm = "승인하기"
             ) { onAction(FamilyAction.Approve(invite.id)) }

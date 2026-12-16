@@ -102,8 +102,10 @@ class AndroidFamilyLocalTest {
         check(pending.joinStatus == "accepted" && pending.familyId == null && pending.diaryCount == 0)
         check(pending.children.isEmpty() && invited.snapshot().entries.isEmpty())
         val invitation = admin.refresh().invites.single { it.status == "accepted" }
+        check(pending.joinReference == invitation.id.substringBefore('-'))
         admin.familyAction(FamilyAction.Approve(invitation.id))
-        check(invited.refresh().role == role)
+        val approved = invited.refresh()
+        check(approved.role == role && approved.joinReference == null)
     }
 
     private suspend fun compareAlbums(
@@ -176,7 +178,7 @@ class AndroidFamilyLocalTest {
         val input = JournalInput(day, "함께 본 바다", Uri.fromFile(sample).toString(), ids, true)
         val owner = requireNotNull(group.userId)
         val policy = drafts.status(owner)
-        check(policy.enabled && !policy.consented && policy.remaining == 1)
+        check(policy.enabled && !policy.consented && policy.monthlyLimit == 1 && policy.remaining == 1)
         val id = java.util.UUID.randomUUID().toString()
         check(runCatching { drafts.generate(owner, policy, false, true, input.photo, input.text, id) }.isFailure)
         val draft = drafts.generate(owner, policy, true, true, input.photo, input.text, id)
@@ -217,8 +219,24 @@ class AndroidFamilyLocalTest {
 
         val second = login(0, register = false)
         val copy = second.snapshot().entries.single()
-        check(second.save(input.copy(text = "다른 기기에서 수정", photo = copy.photo, original = copy),
-            second.snapshot().family))
+        check(copy.localId == null && copy.photo.startsWith("family:"))
+        val edit = input.copy(text = "다른 기기에서 수정", photo = copy.photo, original = copy, id = "edit-only")
+        check(runCatching { viewer.readEditPhoto(shared, edit.id) }.isFailure)
+        check(runCatching { writer.readEditPhoto(copy, edit.id) }.isFailure)
+        val prepared = second.readEditPhoto(copy, edit.id)
+        second.clearRemote()
+        val disconnectedOwner = second.snapshot().family
+        check(runCatching { second.save(edit, disconnectedOwner) }.isFailure)
+        check(runCatching { second.save(edit.copy(id = "unrelated"), disconnectedOwner, prepared) }.isFailure)
+        check(runCatching { second.save(edit.copy(photoReselected = true), disconnectedOwner, prepared) }.isFailure)
+        check(second.snapshot().entries.isEmpty())
+        check(!second.save(edit, disconnectedOwner, prepared))
+        val waiting = second.snapshot().entries.single()
+        check(waiting.sync == SyncState.EDIT_PENDING && waiting.serverPhoto == original.serverPhoto)
+        check(waiting.photo.startsWith("file:") && File(requireNotNull(Uri.parse(waiting.photo).path)).length() > 100)
+        admin.refresh()
+        check(admin.snapshot().entries.single().text == original.text)
+        second.publish(waiting, second.refresh())
         admin.refresh()
         val refreshed = admin.snapshot().entries.single()
         check(refreshed.localId == original.localId && refreshed.photo == original.photo)
@@ -238,7 +256,9 @@ class AndroidFamilyLocalTest {
         check(writer.delete(written, writer.snapshot().family))
         check(admin.refresh().diaryCount == 1)
         admin.familyAction(FamilyAction.Member(requireNotNull(readOnly.family.userId), "remove"))
-        check(viewer.refresh().familyId == null)
+        val revoked = viewer.refresh()
+        check(revoked.familyId == null && revoked.joinStatus == "revoked")
+        check(revoked.children.isEmpty() && revoked.members.isEmpty() && revoked.diaryCount == 0)
         check(restarts.getValue(viewer).invoke().snapshot().family.canWrite)
         check(viewer.snapshot().entries.isEmpty())
         check(runCatching { viewer.readPhoto(shared.photo) }.isFailure)

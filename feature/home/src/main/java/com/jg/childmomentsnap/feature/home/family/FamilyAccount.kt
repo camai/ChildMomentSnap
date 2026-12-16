@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -138,6 +139,10 @@ internal fun JoinOrCreate(
         FamilyCard {
             SectionTitle("관리자 승인 대기 중")
             Hint("초대를 수락했어요. 관리자가 이름과 역할을 확인한 뒤 가족 일기가 열려요.")
+            inviteReference(state.joinReference)?.let {
+                Text("초대 확인 표시 $it", style = MaterialTheme.typography.titleMedium)
+                Hint("초대한 가족에게 이 표시를 알려 주세요. 같은 이름의 다른 초대와 구분할 수 있어요.")
+            }
             Button(onClick = { onAction(FamilyAction.Refresh) }, enabled = !busy) { Text("승인 상태 확인") }
         }
         return
@@ -151,7 +156,7 @@ internal fun JoinOrCreate(
             "expired" -> Hint("초대가 만료됐어요. 관리자에게 새 코드를 요청해 주세요.")
             "cancelled" -> Hint("관리자가 초대를 취소했어요. 새 초대가 필요해요.")
             "used" -> Hint("이미 사용한 코드예요. 새 코드를 요청해 주세요.")
-            "revoked" -> Hint("가족 접근 권한이 회수됐어요.")
+            "revoked" -> Hint("가족 접근 권한이 회수됐어요. 다시 함께하려면 관리자에게 새 초대를 요청해 주세요.")
         }
         Hint("수락하면 관리자에게 내 표시 이름이 보여요. 승인 전에는 가족 기록을 볼 수 없어요.")
         OutlinedTextField(

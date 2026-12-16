@@ -6,10 +6,7 @@ import androidx.compose.runtime.Composable
 import com.jg.childmomentsnap.core.model.DraftStatus
 import com.jg.childmomentsnap.core.model.FamilyAction
 import com.jg.childmomentsnap.core.model.FamilyState
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.jg.childmomentsnap.feature.home.journal.quotaLabel
 
 @Composable
 internal fun FamilySettings(
@@ -44,13 +41,7 @@ internal fun FamilySettings(
             else -> {
                 Text(if (draft.consented) "AI 전송에 동의했어요" else "AI 전송에 동의하지 않았어요")
                 draft.notice?.takeIf { it.isNotBlank() }?.let { Hint(it) }
-                val reset = draft.resetAt?.let { value ->
-                    runCatching {
-                        OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.of("Asia/Seoul"))
-                            .format(DateTimeFormatter.ofPattern("M월 d일", Locale.KOREA))
-                    }.getOrNull()
-                }
-                Text("이번 달 ${draft.remaining}회 남음" + (reset?.let { " · $it 갱신 (한국 시간)" } ?: ""))
+                Text(draft.quotaLabel())
             }
         }
         Hint("동의 후 선택한 사진과 확인한 문장만 보내요. 사진과 글에 얼굴이나 이름이 담길 수 있어요. 앱은 원음을 보관하지 않아요.")

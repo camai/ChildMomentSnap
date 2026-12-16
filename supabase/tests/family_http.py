@@ -127,13 +127,15 @@ def join(auth, role):
     pending = rpc(auth, "accept", code=invite["code"])
     assert pending["children"] == [] and pending["diary_count"] == 0
     assert pending["members"] == [] and pending["family_id"] is None
+    assert pending["join_reference"] == invite["id"][:8]
     rpc(auth, "accept", code=invite["code"], reject=True)
     rpc(auth, "diaries", family_id=fid, reject=True)
     get(auth, photo, reject=True)
     scope = rpc(owner, "state")
     assert scope["diary_count"] == 1 and len(scope["children"]) == 2
     rpc(owner, "approve", invite_id=invite["id"], scope_version=scope["scope_version"])
-    assert rpc(auth, "state")["role"] == role
+    approved = rpc(auth, "state")
+    assert approved["role"] == role and "join_reference" not in approved
     assert len(rpc(auth, "diaries", family_id=fid)) == 1
     assert get(auth, photo) == image
 
@@ -182,6 +184,9 @@ try:
     print("PASS Author-only updates and deletes, viewer upload denied, per-viewer album hiding")
     rpc(owner, "member", user_id=users[2], role="remove",
         family_id=fid, scope_version=rpc(owner, "state")["scope_version"])
+    removed = rpc(viewer, "state")
+    assert removed["join_status"] == "revoked" and "join_reference" not in removed
+    assert not (removed["members"] or removed["children"] or removed["diary_count"] or removed["family_id"])
     get(viewer, photo, reject=True)
     get(viewer, thumb, reject=True)
     rpc(viewer, "diaries", family_id=fid, reject=True)

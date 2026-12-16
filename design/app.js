@@ -71,7 +71,9 @@ const row = (sym,title,detail,action,value='',cls='')=>{
 const choice=(label,detail,action,selected)=>`<button class="list-row" data-do="${action}" aria-pressed="${selected}">${icon(selected?'radio_button_checked':'radio_button_unchecked')}<span class="grow"><strong>${esc(label)}</strong><small>${esc(detail)}</small></span></button>`;
 const samples = () => initialEntries.map(([d,pic,title,text,kids,writer,time,priv=false],id)=>({id,date:`2026-12-${String(d).padStart(2,'0')}`,pic,title,text,kids:[...kids],writer,time,priv}));
 const standardDay='2026-12-16';
+const exampleMonthlyLimit=3;
 const dateParts=d=>d.split('-').map(Number);
+const exampleQuota=()=>`예시 · 이번 달 ${exampleMonthlyLimit}회 중 ${state.remaining}회 남음 · ${dateParts(state.today)[1]%12+1}월 1일 갱신 (한국 시간)`;
 const dateObj=d=>new Date(`${d}T12:00:00Z`);
 const offset=(d,i)=>new Date(+dateObj(d)+i*86400000).toISOString().slice(0,10);
 const dayLabel=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일 ${weekdays[dateObj(d).getUTCDay()]}요일`;
@@ -79,9 +81,9 @@ const monthLabel=d=>`${+d.slice(0,4)}년 ${+d.slice(5,7)}월`;
 function example(name) {
   const data = {page:name,today:standardDay,modal:'',entries:samples(),kids:[...children],members:[['엄마','관리자'],['아빠','보호자'],['할머니','읽기 전용']],filter:-1,
     person:name==='viewer'?'할머니':'엄마',date:'2026-12-15',month:'2026-12',selected:0,from:'home',hidden:[],
-    consent:name==='draft',offline:name==='offline',limit:name==='limit',remaining:name==='limit'?0:3,denied:name==='denied',role:'읽기 전용',
+    consent:name==='draft',offline:name==='offline',limit:name==='limit',remaining:name==='limit'?0:exampleMonthlyLimit,denied:name==='denied',role:'읽기 전용',
     compose:{date:'2026-12-15',pic:'tangerine',text:photos.tangerine[2],draft:photos.tangerine[3],kids:[0],priv:true,original:photos.tangerine[2]},
-    perPerson:{},invites:[],solo:name==='start',saved:false};
+    perPerson:{},invites:[],nextInvite:0,solo:name==='start',saved:false};
   if(['voice','quick'].includes(name)) data.compose.text='';
   if(name==='quick') data.compose.pic='';
   if(name==='viewer') data.page='home';
@@ -98,8 +100,12 @@ function example(name) {
 const canWrite=()=>state.members.some(([name,role])=>name===state.person&&role!=='읽기 전용');
 const isManager=()=>state.person==='엄마';
 const own=entry=>canWrite()&&entry.writer===state.person;
+const canEdit=entry=>own(entry)&&!entry.removing;
 // Keep the older family copy visible to other accounts until a pending change reaches the server.
 const published=e=>e?.previous || (e&&!e.priv&&!e.pending?e:null);
+const editingPublished=()=>!!published(state.entries.find(e=>e.id===state.compose.edit));
+const pendingRemoval=e=>e?.pending&&e.previous&&(e.priv||e.removing);
+const previousVisible='서버에 반영될 때까지 가족에게 이전 글과 사진이 보여요.';
 const familyEntries=()=>state.entries.map(published).filter(Boolean);
 const myEntries=()=>state.entries.map(e=>own(e)?e:published(e)).filter(Boolean);
 const pendingLabel=e=>e.removing?'삭제 대기':e.previous?'변경 대기':e.pending?'공유 대기':'';
@@ -144,12 +150,18 @@ function recentAlbum(before) {
   const count=entries.filter(e=>e.date.startsWith(m)).length;
   return btn(`${+m.slice(5)}월 일기 ${count}개 돌아보기`,`album:${m}`,'auto_stories','tonal center');
 }
-function pendingHelp(e) {
+function pendingHelp(e,inDetail=false) {
   if(!e.pending||!own(e))return '';
-  const info=e.previous?'서버에 반영될 때까지 가족에게 이전 글이 보여요.':'이 글은 아직 가족에게 보이지 않아요.';
-  const hint=e.removing?'다시 연결되면 삭제해요.':e.priv?'다시 연결되면 나만 보기로 바꿔요.':'연결되면 공개 범위를 다시 확인해 주세요.';
-  return note('schedule',pendingLabel(e)+' · '+e.title,info+' '+hint,'amber')+
-    (state.offline?btn('연결 복구 체험','online','sync','tonal center'):btn('가족과 공유할지 확인',`retry:${e.id}`,'group','tonal center'));
+  const info=e.previous?previousVisible:'이 글은 아직 가족에게 보이지 않아요.';
+  const removal=pendingRemoval(e);
+  const retryLabel=e.removing?'가족 글 삭제 재시도':'나만 보기로 전환 재시도';
+  const hint=removal?(state.offline?'다시 연결되면 ':'')+(inDetail?'':'일기를 열고 ')+`‘${retryLabel}’를 눌러 확인해 주세요.`:
+    state.offline?'다시 연결되면 공개 대상을 확인하고 보내 주세요.':'공개 대상을 확인하고 보내 주세요.';
+  const message=note('schedule',pendingLabel(e)+' · '+e.title,info+' '+hint,'amber');
+  if(state.offline)return message+btn('연결 복구 체험','online','sync','tonal center');
+  if(removal&&!inDetail)return message;
+  const label=removal?retryLabel:e.previous?'수정한 일기의 공개 대상 확인':'가족과 공유할지 확인';
+  return message+btn(label,`retry:${e.id}`,removal?'sync':'group','tonal center');
 }
 function home() {
   const date=state.date;
@@ -165,7 +177,7 @@ function home() {
   const summary=`<div class="feed-heading"><h3>${dayLabel(date)}</h3><span class="grow">${list.length?`${list.length}개`:''}</span>${canWrite()?'':badge('읽기 전용','sun','visibility')}</div>`;
   const body=filter+`<div class="week">${week}</div>`+pad(summary+
     (state.saved&&!list.some(e=>e.pending)?note('check_circle','기록을 저장했어요','아래에서 사진과 글을 확인하세요.'):'')+
-    list.map(pendingHelp).join('')+
+    list.map(e=>pendingHelp(e)).join('')+
     (!list.length&&date===state.today?recentAlbum(date):'')+
     (list.length?list.map(card).join(''):empty('이날은 아직 기록이 없어요',canWrite()?'사진을 고르거나 짧은 한 줄을 남겨 보세요.':'가족이 함께 볼 수 있는 일기가 여기에 보여요.',canWrite()?btn('한 줄만 쓰기','write','','tonal'):btn('돌아보기','go:month','','tonal'))));
   return shell(top,body,{tabs:true,fab:canWrite()});
@@ -207,11 +219,11 @@ function month() {
 function detail(e) {
   if(!e) return shell(bar('일기'),empty('일기를 선택하세요','목록에서 사진이나 제목을 누르면 여기에 열려요.'));
   const excluded=state.hidden.includes(e.id);
-  const text=pad(pendingHelp(e)+(state.offline&&!e.pending?note('wifi_off','연결이 끊겼어요',published(e)?'가족에게는 연결이 끊기기 전의 글이 보여요.':'이 기기에 저장한 글이에요.','amber'):'')+(e.pic?hero(e.pic,'detail-hero'):'')+
+  const text=pad(pendingHelp(e,true)+(state.offline&&!e.pending?note('wifi_off','연결이 끊겼어요',published(e)?'가족에게는 연결이 끊기기 전의 글이 보여요.':'이 기기에 저장한 글이에요.','amber'):'')+(e.pic?hero(e.pic,'detail-hero'):'')+
     `<div class="detail-head"><div class="row">${badge(labelKids(e.kids))}${badge(dayLabel(e.date),'grey')}</div><h2>${esc(e.title)}</h2>${byline(e)}</div>
     <p class="article">${esc(e.text)}</p>`+
     `<div class="options">${row(excluded?'undo':'visibility',excluded?'돌아보기에 다시 표시':'내 돌아보기에서 빼기','원본과 다른 가족 화면은 그대로예요.',`hide:${e.id}`)}${own(e)?e.removing?'':row('delete','일기 삭제','',`delete:${e.id}`,'','alert'):row('flag','이 글 신고하기','','flag')}</div>`);
-  return shell(bar('일기',own(e)&&!e.removing?ib('edit','내 글 수정',`edit:${e.id}`):'', 'return'),text);
+  return shell(bar('일기',canEdit(e)?ib('edit','내 글 수정',`edit:${e.id}`):'', 'return'),text);
 }
 
 function photo() {
@@ -240,7 +252,7 @@ function transcribe() {
   let alert='';
   if(state.failed)alert=note('error','초안을 만들지 못했어요','사진과 확인한 문장은 남아 있어요. 횟수는 줄지 않았어요. 다시 시도하거나 직접 저장하세요.','issue');
   if(state.offline)alert=note('wifi_off','인터넷 연결이 끊겼어요','사진과 입력한 글은 이 기기에 저장할 수 있어요. 연결되면 직접 AI 초안을 요청해 주세요.','amber');
-  if(state.limit)alert=note('timer','이번 달 AI 초안을 모두 썼어요','다음 달 1일에 다시 쓸 수 있어요. 직접 쓰기와 앨범 보기는 계속 이용할 수 있어요.','amber');
+  if(state.limit)alert=note('timer','이번 달 AI 초안을 모두 썼어요',exampleQuota()+'. 직접 쓰기와 앨범 보기는 계속 이용할 수 있어요.','amber');
   if(state.denied)alert=note('mic','마이크 권한이 꺼져 있어요','키보드로 적거나 설정에서 마이크를 허용해 주세요.','amber');
   const a=state.denied?'메모':'말한 내용';
   return shell(bar('보낼 내용 확인','','cancel','close'),pad(
@@ -248,7 +260,8 @@ function transcribe() {
     `<div class="spread"><h3><label for="words">${a}</label></h3>${!state.denied?ib('mic','다시 말하기','mic'):''}</div>
     <textarea id="words" class="area" data-bind="text" rows="4" placeholder="사진에 담기지 않은 이야기를 적어 주세요.">${esc(c.text)}</textarea>
     <p class="small">AI를 쓰면 이 사진과 위 문장만 전송해요. 이름이나 주소 등 불필요한 정보는 지워 주세요.</p>
-    ${unavailable||state.denied?'':`<p class="small" style="margin-top:8px">예시 한도 · 이달 ${state.remaining}회 남음 · ${dateParts(state.today)[1]%12+1}월 1일 갱신</p>`+btn('전송 안내 보기','consent-info','info','text')}
+    ${state.limit?'':`<p class="small" style="margin-top:8px">${exampleQuota()}</p>`}
+    ${unavailable||state.denied?'':btn('전송 안내 보기','consent-info','info','text')}
     ${state.offline?btn('연결 복구 체험','online','refresh','text'):''}
     ${state.denied?btn('권한 허용 체험','grant','mic','text'):''}`),
     {foot:unavailable?btn('직접 저장으로 계속','quick','edit_note','center'):
@@ -257,12 +270,13 @@ function transcribe() {
 function editor() {
   const c=state.compose,ai=state.page==='draft',editing=c.edit!==undefined;
   const title=editing?'일기 수정':ai?'AI 초안 확인':'직접 쓰기';
-  const alreadyShared=editing&&published(state.entries.find(e=>e.id===c.edit));
-  const instruction=state.offline&&alreadyShared
-    ?note('wifi_off',c.priv?'아직 가족이 볼 수 있어요':'이전 글은 계속 보여요',c.priv?'다시 연결되고 서버가 확인하면 나만 보기로 바뀌어요.':'수정한 내용은 다시 연결된 뒤 공유할 수 있어요.','amber')
+  const alreadyShared=editingPublished();
+  const waitForRetry=state.offline&&alreadyShared;
+  const instruction=waitForRetry
+    ?note('wifi_off',previousVisible,c.priv?'다시 연결되면 일기를 열고 ‘나만 보기로 전환 재시도’를 눌러 주세요.':'다시 연결되면 공개 대상을 확인하고 수정한 일기를 보내 주세요.','amber')
     :state.offline&&!c.priv?note('wifi_off','기기에 먼저 저장해요','다시 연결하면 공유하기 전에 한 번 더 물어봐요.','amber'):'';
-  const saveLabel=state.offline&&alreadyShared
-    ?(c.priv?'나만 보기 전환 예약':'가족 일기 수정 대기')
+  const saveLabel=waitForRetry
+    ?(c.priv?'기기에 저장 · 나만 보기 전환 대기':'기기에 저장 · 변경 대기')
     :c.priv?'나만 보기로 저장':state.offline?'기기에 저장 · 공유 대기':'가족 일기에 저장';
   const photo=c.pic?hero(c.pic,'entry-hero',ai?'':ib('close','사진 빼기','remove-picture')):
       btn('사진 추가','pick-quick','add_photo_alternate','center tonal');
@@ -274,11 +288,19 @@ function editor() {
     `<div class="options">${row('calendar_today','날짜','','pickdate',dayLabel(c.date),'compact')}
     ${row(c.priv?'lock':'group','공개 범위','',state.solo?'':'access',c.priv?'나만 보기':'가족','compact')}</div>`+
     instruction+
-    (c.priv?'<p class="small">이 기기에만 남아요. 앱을 지우거나 기기를 잃으면 일기도 사라질 수 있어요.</p>':'')+
+    (c.priv?`<p class="small">${alreadyShared?'전환을 마치면 ':''}이 기기에만 남아요. 앱을 지우거나 기기를 잃으면 일기도 사라질 수 있어요.</p>`:'')+
     (ai?'<p class="small">사실과 다르게 쓴 곳이 없는지 확인해 주세요.</p>':'')
   ),{foot:btn(saveLabel,'save',c.priv?'lock':'check','center')});
 }
+// The preview uses local, repeatable labels. They never grant access.
+function exampleInvite(){
+  const index=state.nextInvite++;
+  const hex=(0xA1B2C3D4+index).toString(16).toUpperCase().slice(-8);
+  const name=index===0?'할아버지':'가족 '+(index+1);
+  return {name,role:state.role,accepted:false,mark:hex.slice(0,4)+'-'+hex.slice(4)};
+}
 function family(){
+  if(state.modal==='accept'||state.modal==='accepted')return shell(bar('가족 초대','',''),pad(mark()));
   const total=familyEntries().length;
   return shell(bar('우리 가족',ib('settings','내 설정','settings'),''),pad(
     `<div class="panel-info"><div class="spread"><strong>${esc(state.kids.join(' · '))}의 앨범</strong>${motif('family','auto_stories',30)}</div>
@@ -288,8 +310,8 @@ function family(){
     <h3 class="section-title">가족 구성원</h3>
     <div class="options members">${state.members.map(([name,role])=>`<div class="meta-row">${avatar(name)}<span class="grow"><strong>${esc(name)}${state.person===name?' · 나':''}</strong></span>${badge(role,role==='관리자'?'sun':role==='보호자'?'':'grey')}</div>`).join('')}</div>`+
     (isManager()?btn('가족 초대하기','go:invite','person_add','center'):'')+
-    (isManager()&&state.invites.length?`<h3 class="section-title">초대 관리</h3>${state.invites.map(({role,accepted},i)=>`<div class="options">${accepted
-      ?row('shield','관리자 승인 대기',`예시 계정 · ${role} · 승인 전에는 볼 수 없어요.`,`approve:${i}`)
+    (isManager()&&state.invites.length?`<h3 class="section-title">초대 관리</h3>${state.invites.map(({name,role,accepted},i)=>`<div class="options">${accepted
+      ?row('shield','관리자 승인 대기',`${name} · ${role} · 승인 전에는 볼 수 없어요.`,`approve:${i}`)
       :row('schedule','수락 대기 중',`${role} · 24시간 뒤 만료 · 수락 체험하기`,`accept:${i}`)}
       ${row('close','초대 취소','',`revoke:${i}`,'','alert')}</div>`).join('')}`:'')+
     `<p class="help">${canWrite()?'보호자는 자기 글만 수정하거나 삭제할 수 있어요.':'읽기 전용으로 초대받았어요. 가족 일기와 월간 앨범을 볼 수 있어요.'}</p>`
@@ -308,7 +330,7 @@ function invite(){
 function settings() {
   return shell(bar('내 설정','','return'),pad(
     `<div class="panel-info"><strong>${esc(state.person)}</strong><p>${canWrite()?'보호자':'읽기 전용'} · 우리 가족</p></div>
-     <div class="options">${canWrite()?row('auto_awesome','AI 초안',state.limit?'이번 달 한도 도달':'사진과 확인한 문장만 전송','consent-info',state.consent?'동의함':'미동의'):''}
+     <div class="options">${canWrite()?row('auto_awesome',state.limit?'AI 초안 · 이번 달 한도 도달':'AI 초안',exampleQuota(),'consent-info',state.consent?'동의함':'미동의'):''}
      ${row('shield','가족 공개 범위','이전 기기 기록은 내가 골라야 공개돼요.','go:family')}
      ${row('visibility','돌아보기에서 뺀 일기','선택한 달에서 다시 표시할 수 있어요.','go:month')}
      ${row('info','이 시안에 관해','실제 사진, 마이크, 계정을 사용하지 않아요.','mock-info')}</div>`
@@ -326,7 +348,7 @@ function start() {
 function sheet(){
   const s=state,c=s.compose;
   if(!s.modal)return '';
-  const invitee=s.members.some(([name])=>name==='할아버지')?'가족 '+(s.members.length+1):'할아버지';
+  const invitation=s.invites[s.inviteIndex];
   const make=(title,inside,actions='')=>`<div class="over" data-do="dismiss"><section class="sheet" aria-modal="true" role="dialog" aria-label="${esc(title)}"><div class="spread"><h2>${esc(title)}</h2>${ib('close','닫기','dismiss')}</div>${inside}${actions?`<div class="actions">${actions}</div>`:''}</section></div>`;
   const actions=(primary,act,secondary='취소',act2='dismiss',cls='')=>btn(primary,act,'',cls)+btn(secondary,act2,'','text');
   switch(s.modal) {
@@ -342,6 +364,7 @@ function sheet(){
       return make('AI에 보낼 내용',`<p>일기 초안을 쓰기 위해 아래 내용을 앱 서버를 거쳐 AI 서비스로 보내요.</p><div class="options">
         ${row('photo','고른 사진 한 장','위치 정보는 빼요. 사진 속 얼굴은 그대로 보내요.')}
         ${row('edit_note','직접 확인한 문장','이름도 그대로 보내요. 원음과 가족 목록은 보내지 않아요.')}</div>
+        <p>${exampleQuota()}</p>
         <p>동의하지 않아도 직접 저장할 수 있어요. 내 설정에서 언제든 동의를 철회할 수 있어요.</p>
         <p class="small">설계 예시예요. 실제 전송은 없어요. 출시 전 처리 업체, 처리 국가, 보관 기간을 안내해야 해요.</p>`,
         send?actions('동의하고 초안 만들기','agree','보내지 않고 직접 쓰기','quick'):s.consent?actions('AI 동의 철회','withdraw','닫기'):btn('닫기','dismiss'));
@@ -349,22 +372,46 @@ function sheet(){
     case 'original':return make('보낸 문장',`<p>${esc(c.original)}</p>`,actions('원문으로 바꾸기','replace','초안 유지'));
     case 'delete':{
       const waiting=s.offline&&published(s.entries.find(e=>e.id===s.selected));
-      return make('이 일기를 삭제할까요?',waiting?'<p>다시 연결되면 삭제해요. 서버에 반영될 때까지 가족에게는 이전 글이 보여요.</p>':'<p>일기와 사진을 앨범에서 지워요. 이 시안은 새로 고치면 처음으로 돌아가요.</p>',actions(waiting?'삭제 예약':'일기 삭제','delete-confirm','취소','dismiss','danger'));
+      return make('이 일기를 삭제할까요?',waiting?`<p>${previousVisible} 다시 연결되면 일기를 열고 ‘가족 글 삭제 재시도’를 눌러 주세요.</p>`:'<p>일기와 사진을 앨범에서 지워요. 이 시안은 새로 고치면 처음으로 돌아가요.</p>',actions(waiting?'삭제 대기로 저장':'일기 삭제','delete-confirm','취소','dismiss','danger'));
     }
     case 'flag':return make('어떤 점이 불편했나요?',`<p>신고할 항목을 고르세요. 시안에서는 신고가 접수되지 않아요.</p><div class="options">${row('error','부적절한 표현','','reported')}${row('lock','개인정보 노출','','reported')}${row('edit_note','사실과 다른 내용','','reported')}</div>`);
     case 'discard':return make('기록을 그만 쓸까요?','<p>작성하던 사진과 글이 사라져요.</p>',actions('계속 쓰기','dismiss','작성 취소','discard-confirm'));
+    case 'make-private':{
+      const waiting=s.offline?'<p>다시 연결되면 일기를 열고 ‘나만 보기로 전환 재시도’를 눌러 주세요.</p>':'';
+      return make('나만 보기로 바꿀까요?',`<p>서버에 반영되면 다른 가족은 이 글과 사진을 볼 수 없어요. ${previousVisible}</p>`+waiting,
+        actions('저장','private-confirm'));
+    }
     case 'share':{
-      const title=s.offline?'공유 대기로 저장할까요?':'가족 일기에 저장할까요?';
+      const changing=s.offline&&editingPublished();
+      const title=changing?'변경 대기로 저장할까요?':s.offline?'공유 대기로 저장할까요?':'가족 일기에 저장할까요?';
       const people=s.members.filter(([name])=>name!==s.person).map(([name])=>name).join(', ');
       const children=c.kids.map(id=>s.kids[id]).join(' · ');
-      const waiting=s.offline?'<p>지금은 기기에만 저장해요. 다시 연결되면 누가 볼지 확인한 뒤 공유해 주세요.</p>':'';
+      const waiting=changing?`<p>${previousVisible} 다시 연결되면 공개 대상을 확인하고 수정한 일기를 보내 주세요.</p>`:
+        s.offline?'<p>지금은 기기에만 저장해요. 다시 연결되면 누가 볼지 확인한 뒤 공유해 주세요.</p>':'';
       return make(title,`<p>${dayLabel(c.date)} · ${esc(children)}</p><p>공유하면 ${esc(people)} 님과 나중에 승인받는 가족 모두가 이 일기를 볼 수 있어요.</p>`+waiting,
-        actions(s.offline?'공유 대기로 저장':'가족과 공유','share-confirm','계속 편집'));
+        actions(changing?'변경 대기로 저장':s.offline?'공유 대기로 저장':'가족과 공유','share-confirm','계속 편집'));
     }
-    case 'retry':return make('이제 가족과 나눌까요?',`<p>‘${esc(s.entries.find(e=>e.id===s.retry)?.title)}’ 일기를 현재 가족인 ${esc(s.members.filter(([name])=>name!==s.person).map(([name])=>name).join(', '))} 님과 나중에 승인받는 가족 모두가 볼 수 있어요. AI에는 보내지 않아요.</p>`,actions('가족과 공유','publish-example','나만 보기로 변경','keep-private'));
+    case 'retry':{
+      const entry=s.entries.find(e=>e.id===s.retry&&e.pending&&own(e));
+      if(!entry||s.offline)return '';
+      if(pendingRemoval(entry)){
+        const impact=entry.removing?'가족과 이 기기에서 글과 사진을 삭제해요. 되돌릴 수 없어요.':'기기에만 남기고 가족 일기에서 사진과 글을 내려요.';
+        return make('변경을 반영할까요?',`<p>‘${esc(entry.title)}’</p><p>${impact}</p>`,
+          actions('반영','apply-removal','취소','dismiss',entry.removing?'danger':''));
+      }
+      const people=s.members.filter(([name])=>name!==s.person).map(([name])=>name).join(', ');
+      const warning=entry.previous?`<p>${previousVisible} ‘나만 보기로 변경’을 누르면 이전 글과 사진도 가족에게 보이지 않아요.</p>`:'';
+      return make(entry.previous?'수정한 일기를 보낼까요?':'이제 가족과 나눌까요?',
+        `<p>‘${esc(entry.title)}’ 일기를 보내면 ${esc(people)} 님과 나중에 승인받는 가족 모두가 볼 수 있어요. AI에는 보내지 않아요.</p>`+warning,
+        actions(entry.previous?'수정한 일기 보내기':'가족과 공유','publish-example','나만 보기로 변경','keep-private'));
+    }
     case 'review-invite': return make('초대 내용 확인',`<p>${s.role==='보호자'?'보호자로':'읽기 전용으로'} 초대해요. 관리자가 승인하면 모든 아이의 기존 가족 일기 ${familyEntries().length}개와 새 가족 일기를 볼 수 있어요.</p><p>시안에서는 링크를 보내지 않아요. 초대를 만든 뒤 ‘수락 대기 중’을 눌러 다음 단계를 볼 수 있어요.</p>`,actions('초대 만들기','make-invite','역할 다시 고르기'));
-    case 'accept':return make('초대받은 사람의 화면',`<p>엄마 님이 ${invitee} 님을 ${s.invites[s.inviteIndex].role==='보호자'?'보호자로':'읽기 전용으로'} 초대했어요. 수락한 뒤 관리자가 승인하면 가족 일기를 볼 수 있어요.</p><p>성인 계정으로 초대를 받은 상황을 가정한 화면이에요.</p>`,actions('초대 수락 체험','accept-confirm','돌아가기'));
-    case 'approve':return make('이 계정을 승인할까요?',`<p>${invitee} · ${s.invites[s.inviteIndex].role}</p>
+    case 'accept':return make('초대받은 사람의 화면',`<p>엄마 님이 ${invitation.name} 님을 ${invitation.role==='보호자'?'보호자로':'읽기 전용으로'} 초대했어요. 수락한 뒤 관리자가 승인하면 가족 일기를 볼 수 있어요.</p><p>성인 계정으로 초대를 받은 상황을 가정한 화면이에요.</p>`,actions('초대 수락 체험','accept-confirm','돌아가기'));
+    case 'accepted':return make('관리자 승인 대기',`<p>${invitation.name} · ${invitation.role}</p>
+      ${note('shield','초대 확인 표시 '+invitation.mark,'관리자에게 이 표시를 알려 주세요. 같은 이름의 가족을 구분할 때만 써요. 로그인에 쓰지 않아요.')}
+      <p>관리자가 승인한 뒤에 가족 일기를 볼 수 있어요.</p>`,actions('관리자 화면에서 확인하기',`approve:${s.inviteIndex}`,'초대 관리로 돌아가기'));
+    case 'approve':return make('이 계정을 승인할까요?',`<p>${invitation.name} · ${invitation.role}</p>
+      ${note('shield','초대 확인 표시 '+invitation.mark,'초대받은 사람에게 직접 연락해 같은 표시인지 확인하세요. 다르면 승인하지 마세요.')}
       ${note('group',`${s.kids.join(' · ')}의 가족 일기 ${familyEntries().length}개`,'승인하면 기존 가족 일기와 앞으로 공유할 일기를 볼 수 있어요. 나만 보기로 저장한 글은 제외해요.')}
       <p>${s.solo?'승인한 뒤에도 새 일기는 ‘나만 보기’로 시작해요. 함께 볼 글만 공개 범위에서 ‘가족’을 선택해 주세요.':'수락한 계정과 역할을 확인해 주세요.'}</p>`,actions('가족으로 승인','approve-confirm','나중에'));
     case 'revoke':return make('초대를 취소할까요?','<p>승인 전에 취소하면 이 초대로 가입할 수 없어요.</p>',actions('초대 취소','revoke-confirm','유지하기'));
@@ -512,19 +559,20 @@ function generate() {
     render();
   },1050);
 }
-function save(confirmed=false) {
+function save(confirmed='') {
   const s=state,c=s.compose;
   if(!canWrite()||!['quick','draft'].includes(s.page))return;
   const text=(s.page==='draft'?c.draft:c.text).trim();
   if(!text&&!c.pic)return toast('사진이나 글을 남겨 주세요.');
   if(!c.kids.length)return toast('아이를 한 명 이상 선택해 주세요.');
-  const existing=c.edit===undefined?undefined:s.entries.find(e=>e.id===c.edit&&own(e));
+  const existing=c.edit===undefined?undefined:s.entries.find(e=>e.id===c.edit&&canEdit(e));
   if(c.edit!==undefined&&!existing)return toast('내가 쓴 일기만 고칠 수 있어요.');
-  if(!c.priv&&!confirmed){s.modal='share';return}
+  const confirmation=!c.priv?'share':published(existing)?'make-private':'';
+  if(confirmation&&confirmed!==confirmation){s.modal=confirmation;return}
   const title=existing?.title||photos[c.pic]?.[0]||'오늘의 기록';
   const prior=s.offline?published(existing):null;
   const previous=prior?{...prior}:null;
-  const e={id:existing?.id??nextId++,date:c.date,pic:c.pic,title,text,kids:[...c.kids],writer:s.person,time:existing?.time||'오후 5:15',priv:c.priv,previous,pending:s.offline&&(!c.priv||!!previous)};
+  const e={id:existing?.id??nextId++,date:c.date,pic:c.pic,title,text,kids:[...c.kids],writer:s.person,time:existing?.time||'오후 5:15',priv:c.priv,previous,pending:!!previous||(s.offline&&!c.priv)};
   if(existing)Object.assign(existing,e);else s.entries.unshift(e);
   s.date=e.date;s.month=s.date.slice(0,7);
   if(!e.kids.includes(s.filter))s.filter=-1;
@@ -560,7 +608,7 @@ function action(key) {
       if(!s.members[n]||oldModal||!['home','month','family','detail'].includes(s.page))return;
       s.perPerson[s.person]={hidden:s.hidden,consent:s.consent,limit:s.limit,remaining:s.remaining};
       s.person=s.members[n][0];
-      Object.assign(s,s.perPerson[s.person]||{hidden:[],consent:false,limit:false,remaining:3});
+      Object.assign(s,s.perPerson[s.person]||{hidden:[],consent:false,limit:false,remaining:exampleMonthlyLimit});
       if(s.page==='detail')s.page=s.from;
       s.compose={};s.saved=false;s.selected=null;
       toast(s.person+' · '+s.members[n][1]+' 화면이에요.');
@@ -614,13 +662,13 @@ function action(key) {
       s.failed=false;s.compose={date:s.date,kids:[s.filter===-1?0:s.filter],text:'',draft:'',pic:'',priv:true};
       s.from='home';s.page=cmd==='new'?'photo':'quick';break;
     case 'edit':{
-      const e=s.entries.find(e=>e.id===n&&own(e));if(!e)return;
+      const e=s.entries.find(e=>e.id===n&&canEdit(e));if(!e)return;
       s.compose={edit:e.id,date:e.date,kids:[...e.kids],pic:e.pic,text:e.text,priv:e.priv};
       s.page='quick';break;
     }
     case 'delete':s.selected=n;s.modal='delete';keep=true;break;
     case 'delete-confirm':{
-      const e=s.entries.find(e=>e.id===s.selected&&own(e));
+      const e=s.entries.find(e=>e.id===s.selected&&canEdit(e));
       if(!e||oldModal!=='delete')return;
       if(s.offline&&published(e)){
         e.previous={...published(e)};e.pending=e.removing=true;
@@ -662,26 +710,36 @@ function action(key) {
     case 'withdraw':s.consent=false;toast('동의를 철회했어요. 다음 전송 전에 다시 물어봐요.');keep=true;break;
     case 'online':{
       s.offline=false;
-      const waiting=s.entries.filter(e=>e.pending&&e.previous&&(e.priv||e.removing));
-      if(waiting.length){
-        const removed=waiting.filter(e=>e.removing);
-        s.entries=s.entries.filter(e=>!e.removing);
-        waiting.forEach(e=>{e.pending=false;e.previous=null});
-        if(removed.some(e=>e.id===s.selected)&&s.page==='detail')s.page=s.from;
-        toast(removed.length===waiting.length?'연결됐어요. 삭제를 마쳤어요.':removed.length?'연결됐어요. 공개 취소와 삭제 요청을 반영했어요.':'연결됐어요. 이제 나만 볼 수 있어요.');
-      }else toast('다시 연결됐어요. AI는 직접 요청할 때만 실행해요.');
+      toast(s.entries.some(e=>own(e)&&pendingRemoval(e))?'다시 연결됐어요. 대기 중인 일기에서 변경을 확인해 주세요.':'다시 연결됐어요. AI는 직접 요청할 때만 실행해요.');
       break;
     }
-    case 'retry':s.modal='retry';s.retry=n;keep=true;break;
+    case 'retry':
+      if(s.offline||!s.entries.some(e=>e.id===n&&e.pending&&own(e)))break;
+      s.modal='retry';s.retry=n;keep=true;break;
+    case 'apply-removal':{
+      const e=s.entries.find(e=>e.id===s.retry&&own(e)&&pendingRemoval(e));
+      if(oldModal!=='retry'||!e||s.offline)break;
+      if(e.removing){
+        s.entries=s.entries.filter(it=>it!==e);
+        if(s.page==='detail')s.page=s.from;
+        s.selected=null;
+        toast('가족 일기와 이 기기에서 삭제했어요.');
+      }else{
+        e.pending=false;e.previous=null;
+        toast('나만 볼 수 있게 바꿨어요.');
+      }
+      break;
+    }
     case 'publish-example':case 'keep-private':{
       const e=s.entries.find(e=>e.id===s.retry&&e.pending&&own(e));
-      if(oldModal!=='retry'||!e||s.offline)break;
+      if(oldModal!=='retry'||!e||s.offline||pendingRemoval(e))break;
       e.pending=false;e.previous=null;e.priv=cmd==='keep-private';
       toast(e.priv?'나만 볼 수 있게 바꿨어요.':'가족 일기에 올렸어요.');
       break;
     }
     case 'replace':c.draft=c.original;keep=true;break;
-    case 'share-confirm':if(oldModal==='share'&&!c.priv&&!s.solo)save(true);break;
+    case 'share-confirm':if(oldModal==='share'&&!c.priv&&!s.solo)save(oldModal);break;
+    case 'private-confirm':if(oldModal==='make-private'&&c.priv&&editingPublished())save(oldModal);break;
     case 'save':save();break;
     case 'reported':toast('신고 흐름 예시예요. 실제 전송하지 않았어요.');keep=true;break;
     case 'cancel':
@@ -693,21 +751,21 @@ function action(key) {
     case 'make-invite':
       if(!isManager()||oldModal!=='review-invite')return;
       if(s.offline){toast('인터넷에 연결한 뒤 초대할 수 있어요.');break}
-      s.invites.push({role:s.role,accepted:false});s.role='읽기 전용';s.page='family';
+      s.invites.push(exampleInvite());s.role='읽기 전용';s.page='family';
       toast('아래 초대 관리에서 수락과 승인을 체험할 수 있어요.');break;
     case 'revoke':case 'accept':case 'approve':
       if(!isManager()||!s.invites[n])return;
+      if((cmd==='accept'&&s.invites[n].accepted)||(cmd==='approve'&&!s.invites[n].accepted))return;
       s.inviteIndex=n;s.modal=cmd;keep=true;break;
     case 'accept-confirm':case 'approve-confirm':case 'revoke-confirm':{
       const invitation=s.invites[s.inviteIndex];
       if(!isManager()||!invitation||oldModal+'-confirm'!==cmd)return;
       if(cmd==='accept-confirm'){
-        invitation.accepted=true;keep=true;
-        toast('관리자가 승인해야 가족 일기를 볼 수 있어요.');
+        invitation.accepted=true;s.modal='accepted';keep=true;
       }else{
         if(cmd==='approve-confirm'){
           if(!invitation.accepted)return;
-          const name=s.members.some(([member])=>member==='할아버지')?'가족 '+(s.members.length+1):'할아버지';
+          const name=invitation.name;
           s.members.push([name,invitation.role]);s.solo=false;
           toast(`${name} 님이 가족 일기를 볼 수 있어요.`);
         }else toast('초대를 취소했어요.');

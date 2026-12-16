@@ -68,6 +68,7 @@ class DraftReviewFlowTest {
                 sent += input
                 val status = JSONObject().put("enabled", true).put("consented", "consent" in actions)
                     .put("policyVersion", "policy-v1").put("notice", notice)
+                    .put("monthlyLimit", 8).put("resetAt", "2026-12-31T15:00:00Z")
                     .put("remaining", if ("ack" in actions) 1 else 2)
                 when (input.getString("action")) {
                     "status", "consent" -> status
@@ -151,6 +152,7 @@ class DraftReviewFlowTest {
             photo = choosePicture(first.get())
             speak(first.get())
             awaitText(notice)
+            ui.onNodeWithText("이번 달 8회 중 2회 남음 · 1월 1일 갱신 (한국 시간)").assertExists()
             ui.onNodeWithText("지금 확인한 사진 한 장과 문장만 보내요.", substring = true).assertExists()
             val confirm = ui.onNodeWithText("보낼 사진 한 장과 위 문장을 확인했어요.")
             val agree = ui.onNodeWithText("AI 초안을 위한 전송에 동의해요.")

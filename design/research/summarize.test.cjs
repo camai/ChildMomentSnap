@@ -91,6 +91,24 @@ test('missing measurements do not become zero-second successes or zero-time aver
   assert.equal(summarize([csv([missing])]).all.firstScreen.meanSuccessSeconds, null);
 });
 
+test('unversioned CSV is the family default and cannot be pooled with the new private default', t => {
+  const csv = fixtures(t);
+  const latest = complete();
+  const original = Study.csv([latest]).replace(/,"(?:새 글의 기본 공개 범위|나만 보기)"(?=\r\n)/g, '');
+  const oldFile = csv(original);
+  const reexport = csv([{...latest, defaultScope:'가족'}]);
+  const currentFile = csv([latest]);
+  const oldSummary = summarize([oldFile]);
+  assert.equal(oldSummary.defaultScope,'가족');
+  assert.equal(oldSummary.all.responses,1);
+  assert.equal(summarize([currentFile]).defaultScope,'나만 보기');
+  assert.deepEqual(summarize([reexport]),oldSummary);
+  assert.throws(() => summarize([oldFile,reexport]),/duplicate-response/);
+  assert.throws(() => summarize([oldFile,currentFile]),/mixed-defaults/);
+  assert.throws(() => summarize([csv([latest,{...latest,defaultScope:'가족'}])]),/mixed-defaults/);
+  assert.throws(() => summarize([csv([{...latest,defaultScope:''}])]),/invalid-response/);
+});
+
 test('refuses cumulative exports and duplicate rows, including a changed order of checkbox answers', t => {
   const csv = fixtures(t);
   const row = complete();

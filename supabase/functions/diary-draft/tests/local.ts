@@ -136,7 +136,8 @@ try {
   const current = await send({ action: "status" });
   const { policyVersion } = current;
   ensure(
-    policyVersion && !current.consented && current.remaining === 1,
+    policyVersion && !current.consented && current.monthlyLimit === 1 &&
+      current.remaining === 1,
     "Initial consent state",
   );
   const job = {
@@ -219,7 +220,9 @@ try {
   );
   const acknowledgements = await Promise.all([send(ack), send(ack)]);
   ensure(
-    acknowledgements.every((value) => value.remaining === 0 && !value.draft),
+    acknowledgements.every((value) =>
+      value.monthlyLimit === 1 && value.remaining === 0 && !value.draft
+    ),
     "Repeated acknowledgement did not charge exactly once",
   );
   console.log(
@@ -231,7 +234,8 @@ try {
   );
   const limited = await send({ ...job, requestId: crypto.randomUUID() }, 429);
   ensure(
-    limited.remaining === 0 && limited.resetAt === current.resetAt,
+    limited.monthlyLimit === 1 && limited.remaining === 0 &&
+      limited.resetAt === current.resetAt,
     "Wrong next reset",
   );
   const pendingReports = api.origin + "/rest/v1/rpc/ai_pending_reports";

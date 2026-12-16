@@ -6,7 +6,8 @@
   const theme = document.getElementById('theme');
   const dialog = document.getElementById('confirm');
   const status = document.getElementById('notice');
-  const key = 'moments.album-study.v1';
+  const key = 'moments.album-study.v2';
+  const legacyKey = 'moments.album-study.v1';
   const images = {
     'snow-ducks':'../assets/snow-ducks.webp', blocks:'../assets/blocks.webp', tangerine:'../assets/tangerine.webp',
     diary:'../assets/icons/diary.webp', month:'../assets/icons/month.webp',
@@ -16,6 +17,7 @@
   Object.values(images).forEach(src => { new Image().src = src; });
   let canStore = true;
   let rows = [];
+  let legacyRows = [];
   let state;
   let timer;
   let stoppedAt;
@@ -29,9 +31,7 @@
   function readRows() {
     if (!canStore) return rows;
     try {
-      const data = JSON.parse(localStorage.getItem(key) || '[]');
-      if (!Array.isArray(data) || !data.every(Study.validRow)) throw Error('Invalid local report');
-      return data;
+      return Study.storedRows(JSON.parse(localStorage.getItem(key) ?? '[]'));
     } catch {
       // Never overwrite an unreadable report or touch other applications' keys.
       canStore = false;
@@ -56,11 +56,11 @@
     savedScroll = [];
     render();
   }
-  function download() {
+  function download(legacy = false) {
     const link = document.createElement('a');
-    const blob = new Blob([Study.csv(rows)], {type:'text/csv;charset=utf-8'});
+    const blob = new Blob([Study.csv(legacy ? legacyRows : rows)], {type:'text/csv;charset=utf-8'});
     link.href = URL.createObjectURL(blob);
-    link.download = 'Moments-앨범-사용성.csv';
+    link.download = legacy ? 'Moments-앨범-사용성-이전-가족.csv' : 'Moments-앨범-사용성-나만보기.csv';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   }
@@ -260,7 +260,7 @@
     return card(`${title('응답을 기록했어요.')}
       ${caption('참여해 주셔서 고맙습니다. 진행자에게 화면을 돌려주세요.')}
       ${state.completed ? `<details class="study-info"><summary>진행자 안내</summary>
-        ${caption('이 시안은 가족이 연결되면 새 글의 공개 범위가 ‘가족’으로 설정되는 안을 평가합니다. 실제 앱의 기본값은 달라질 수 있습니다.')}
+        ${caption('앱과 같이 새 글은 ‘나만 보기’로 시작해요. 참여자가 ‘가족’을 직접 고르는지, 저장 전과 초대 후에 누가 볼지 정확히 예상하는지 확인하세요.')}
       </details>` : ''}
       ${warning()}${btn('reset','다음 참여자','tonal')}`);
   }
@@ -269,6 +269,19 @@
       const count = rows.filter(r => multiple ? r[field].split(' · ').includes(label) : r[field] === label).length;
       return count || field === 'age' ? `<span class="pill">${label}　${count}</span>` : '';
     }).join('') || '<small>아직 응답이 없어요.</small>'}</div>`;
+  }
+  function previousRecords() {
+    try {
+      legacyRows = Study.storedRows(JSON.parse(localStorage.getItem(legacyKey) ?? '[]'), true);
+    } catch {
+      legacyRows = [];
+      return caption('이전 조사 기록을 읽을 수 없어 그대로 두었어요.');
+    }
+    if (!legacyRows.length) return '';
+    return `<h2>이전 조사 · 기본값 ‘가족’ · ${legacyRows.length}건</h2>
+      ${caption('이전 응답은 위 집계에서 제외했어요. 두 조사 결과표를 따로 분석하세요.')}
+      <div class="actions">${btn('csv-legacy','이전 결과표(CSV) 받기','tonal')}
+        ${btn('clear-legacy','이전 기록 지우기','line')}</div>`;
   }
   function records() {
     const comparison = Object.keys(Study.labels).map(variant => {
@@ -288,6 +301,7 @@
     const stops = [...new Set(rows.map(r => r.stop).filter(Boolean))];
     return `<section class="study-card spaced study-records">
       ${title('진행자 기록')}
+      ${caption('새 글을 ‘나만 보기’로 시작한 조사만 집계해요. 결과표에서 기본값, 저장 전 선택, 최종 공개 범위를 구분해 보세요.')}
       ${caption('같은 기기의 같은 파일에서 한 번에 한 명씩 진행해 주세요. 매번 첫 화면이 바뀝니다. 예시 사진으로 하는 과제이므로 실제 앱 재방문율은 알 수 없어요.')}
       ${warning()}<div class="distribution">${badge('다음 순서　' + [...state.order].join(' → '))}
         ${badge('완료 ' + finished + '건')}${badge('중단 ' + (rows.length - finished) + '건')}</div>
@@ -307,6 +321,7 @@
       <h2>고른 이유</h2>${distribution(Study.reasons,'reason')}
       <h2>어려웠던 단계</h2>${distribution(Study.obstacles,'difficulty',true)}
       ${stops.length ? '<h2>중단한 단계</h2>' + distribution(stops,'stop') : ''}
+      ${previousRecords()}
     </section>`;
   }
 
@@ -377,12 +392,12 @@
       }
     }
   }
-  function ask(clear) {
+  function ask(clear, legacy = false) {
     if (!clear) stoppedAt = performance.now();
     dialog.innerHTML = clear ?
-      `<h2 id="confirm-title">기록 ${rows.length}건을 지울까요?</h2>
+      `<h2 id="confirm-title">${legacy ? '이전 조사(가족)' : '현재 조사(나만 보기)'} 기록 ${legacy ? legacyRows.length : rows.length}건을 지울까요?</h2>
         <p>지운 기록은 되돌릴 수 없어요. 내려받은 결과표(CSV)는 그대로 남아요.</p>
-        <div class="actions">${btn('cancel','취소','tonal')}${btn('delete','모두 지우기','danger')}</div>` :
+        <div class="actions">${btn('cancel','취소','tonal')}${btn(legacy ? 'delete-legacy' : 'delete','이 조사 기록 지우기','danger')}</div>` :
       `<h2 id="confirm-title">여기서 그만할까요?</h2>
         <p>지금까지의 답과 멈춘 단계를 남길 수 있어요. 기록하지 않고 끝내도 괜찮아요.</p>
         <div class="actions">${btn('cancel','계속하기','tonal')}${btn('partial','여기까지 기록')}
@@ -405,14 +420,22 @@
     dialog.close();
     if (action === 'partial') finish(false);
     if (action === 'discard') reset();
-    if (action === 'delete') {
-      if (canStore) {
-        try { localStorage.removeItem(key); }
-        catch { notify('기록을 지울 수 없어요. 브라우저 설정을 확인해 주세요.'); return; }
+    if (action === 'delete' || action === 'delete-legacy') {
+      const legacy = action === 'delete-legacy';
+      if (canStore || legacy) {
+        const target = legacy ? legacyKey : key;
+        try {
+          const latest = Study.storedRows(JSON.parse(localStorage.getItem(target) ?? '[]'), legacy);
+          if (JSON.stringify(latest) !== JSON.stringify(legacy ? legacyRows : rows)) {
+            reset('records');
+            return notify('기록이 바뀌었어요. 건수를 다시 확인해 주세요.');
+          }
+          localStorage.removeItem(target);
+        } catch { notify('기록을 지울 수 없어요. 브라우저 설정을 확인해 주세요.'); return; }
       }
-      rows = [];
+      if (legacy) legacyRows = []; else rows = [];
       reset('records');
-      notify('기록을 지웠어요.');
+      notify(legacy ? '이전 조사 기록을 지웠어요.' : '현재 조사 기록을 지웠어요.');
     }
   });
   study.addEventListener('click', event => {
@@ -423,8 +446,8 @@
     const position = currentScroll();
     if (action === 'next' || action === 'skip') return advance(now, action === 'skip');
     if (action === 'reset') return reset();
-    if (action === 'csv') return download();
-    if (action === 'clear') return ask(true);
+    if (action === 'csv' || action === 'csv-legacy') return download(action === 'csv-legacy');
+    if (action === 'clear' || action === 'clear-legacy') return ask(true, action === 'clear-legacy');
     if (action === 'back') {
       if (state.detail) state.detail = null;
       else state.daily = null;

@@ -170,7 +170,8 @@ Deno.test("missing provider approval, pricing, limits or disclosure disable gene
     equal(await readPolicy(f.read), null);
     const status = await (await f.post({ action: "status" })).json();
     assert(
-      !status.enabled && status.remaining === 0 && !status.notice &&
+      !status.enabled && status.monthlyLimit === null &&
+        status.remaining === 0 && !status.notice &&
         !status.policyVersion,
     );
     equal((await f.post(input)).status, 503);
@@ -183,6 +184,18 @@ Deno.test("missing provider approval, pricing, limits or disclosure disable gene
   f.config.AI_MONTHLY_LIMIT = "1";
   f.config.AI_ALERT_MICRO_USD = "101";
   equal(await readPolicy(f.read), null);
+});
+
+Deno.test("the monthly allowance comes from the server and must cover the reported remainder", async () => {
+  const f = new Fixture();
+  f.config.AI_MONTHLY_LIMIT = "8";
+  const status = await (await f.post({ action: "status" })).json();
+  equal(status.monthlyLimit, 8);
+  equal(status.remaining, 3);
+  equal(status.resetAt, resetAt);
+  f.config.AI_MONTHLY_LIMIT = "2";
+  equal((await f.post({ action: "status" })).status, 503);
+  equal(f.calls.length, 0);
 });
 
 Deno.test("invalid credentials and redirected model aliases are disabled before dispatch", async () => {
@@ -330,6 +343,7 @@ Deno.test("only confirmed text and stripped JPEG reach Gemini, only metadata rea
   equal(response.headers.get("cache-control"), "no-store");
   const data = await response.json();
   equal(data.draft, draft);
+  equal(data.monthlyLimit, 3);
   equal(data.remaining, 3);
   equal(data.requestId, requestId);
   equal(data.deliveryId, f.events[0].p_attempt_id);
@@ -446,6 +460,7 @@ Deno.test("the app acknowledges delivery without re-sending text or charging on 
   };
   for (let retry = 0; retry < 2; retry++) {
     const result = await (await f.post(ack)).json();
+    equal(result.monthlyLimit, 3);
     equal(result.remaining, 2);
     equal(result.requestId, requestId);
     assert(!("draft" in result) && !("deliveryId" in result));
@@ -500,6 +515,7 @@ Deno.test("revoked consent, denied roles, duplicates, and limits block all provi
     const data = await response.json();
     equal(data.error, code);
     if (code === "LIMIT_REACHED") {
+      equal(data.monthlyLimit, 3);
       equal(data.remaining, 0);
       equal(data.resetAt, resetAt);
     }
