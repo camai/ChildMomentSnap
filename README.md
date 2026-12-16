@@ -1,102 +1,74 @@
-# ChildMomentSnap
+# Moments 육아일기 · ChildMomentSnap
 
-**아이와 추억을 기록하는 일기 (Child Memory Recording Diary)**
+아이의 하루를 사진 한 장이나 짧은 글로 남기는 한국어 Android 앱입니다. 두 아이가 함께 나온 날은 한 번만 기록하고 두 아이의 앨범에서 같은 글을 열 수 있습니다.
 
-ChildMomentSnap은 AI 기술을 활용하여 아이와의 소중한 순간들을 기록하고 관리할 수 있는 Android 애플리케이션입니다.
+[첫 정식판 총괄 이슈](https://github.com/camai/ChildMomentSnap/issues/1) · [제품 요구사항](doc/PRD.md) · [화면 설계](doc/screen_guide.md) · [구현·검사 현황](doc/plans/play-v1/TASKS.md)
 
-## 📱 프로젝트 개요
+![손그림 아이콘을 적용한 우리 일기, 초안 확인, 월간 앨범 웹 시안](design/preview-icons.png)
 
-부모와 아이가 함께하는 일상의 소중한 순간들을 사진과 음성을 통해 기록하고, AI의 도움으로 더욱 풍성한 일기를 작성할 수 있는 앱입니다. 캘린더 기반의 직관적인 인터페이스를 통해 추억을 쉽게 찾아보고 관리할 수 있습니다.
+## 설치 없이 화면을 확인하려면
 
-## ✨ 핵심 기능
+[웹 시안](design/index.html)을 열고 날짜를 골라 일기를 써 보세요. 새 글은 ‘나만 보기’로 시작합니다. ‘가족’을 고르면 지금과 앞으로 승인받을 가족에게 무엇이 보이는지 확인한 뒤 저장합니다. 초안과 초대는 예시로 동작하며 새로 고치면 편집 내용이 사라집니다.
 
-### 1. AI 기반 일기 작성
-- **사진 분석**: Google Cloud Vision API를 통한 이미지 분석 및 텍스트 제안
-- **음성 인식**: Google Cloud Speech-to-Text로 음성을 텍스트로 변환
-- **지능형 제안**: 사진 분석과 음성 내용을 결합한 일기 작성 도움말
+**바탕화면에서 열어 보려면** 저장소 최상위에서 Node.js로 아래 명령을 실행합니다.
 
-### 2. 캘린더 기반 메모리 관리
-- **시각적 캘린더**: 일기가 있는 날짜 표시 및 사진 썸네일 미리보기
-- **직관적 탐색**: 캘린더에서 날짜 클릭으로 해당 일기 조회/편집
-- **완전한 CRUD**: 일기 생성, 조회, 수정, 삭제 기능
-
-### 3. 미래 계획 기능
-- 위치 기반 육아 추천 서비스 (날씨 연동)
-- AI 분석 기반 최적 육아 스케줄링
-- 스마트 알림 및 리마인더
-
-## 🛠 기술 스택
-
-### 개발 환경
-- **언어**: Kotlin
-- **UI 프레임워크**: Jetpack Compose + Material 3
-- **빌드 시스템**: Gradle with Kotlin DSL
-- **호환성**: Java 11, Android SDK 27-36
-
-### 아키텍처
-- **패턴**: Clean Architecture + MVVM + MVI
-- **모듈화**: Feature-based 모듈 구조
-- **의존성 주입**: Hilt
-- **데이터베이스**: Room
-
-### AI 서비스
-- **Google Cloud Vision API**: 이미지 분석 및 객체 인식
-- **Google Cloud Speech-to-Text**: 음성 텍스트 변환 (한국어 지원)
-
-## 📁 프로젝트 구조
-
+```sh
+node release/prepare.mjs --out "$HOME/Desktop/Moments_출시검토"
 ```
-ChildMomentSnap/
-├── app/                           # 메인 앱 모듈
-├── core/                          # 핵심 모듈
-│   ├── common/                    # 공통 유틸리티, 확장함수
-│   ├── data/                      # 데이터 레이어 추상화 (Repository 포함)
-│   ├── database/                  # Room 데이터베이스
-│   ├── datastore/                 # SharedPreferences 대체
-│   ├── model/                     # 데이터 모델 정의
-│   ├── network/                   # 네트워크 레이어
-│   └── ui/                        # 공통 UI 컴포넌트
-└── feature/                       # 기능별 모듈
-    ├── feed/                      # 📅 달력 및 일기 목록 뷰
-    ├── diary/                     # ✏️ 일기 작성/편집/삭제
-    ├── my/                        # 📖 나의 정보 관리
-    ├── home/                      # 🏠 홈 화면 (Bottom Navigation 관리)
-    └── moment/                    # 📸🎤 사진 촬영/갤러리, 음성 녹음/변환
+
+`Moments_출시검토.html`을 열면 일기 시안과 앨범 비교 과제, 한국어 스토어 문구·그림, 개인정보 안내와 계정 삭제 화면을 볼 수 있습니다. 같은 이름의 폴더와 함께 옮기세요. 이미 파일이나 폴더가 있으면 새 이름을 지정합니다. 이 사본에는 로그인이나 삭제 요청 제출 기능이 없습니다.
+
+[앨범 비교 과제](design/research/index.html)에서는 두 화면을 번갈아 보여주고 처음 쓴 글을 찾는 데 얼마나 걸리는지 확인합니다. 실제 아이 정보를 입력할 필요가 없습니다. 완료하거나 중단한 응답을 저장하면 그 브라우저에 남습니다. ‘진행자 기록’에서 결과표를 내려받거나 지울 수 있습니다.
+
+## 서버 없이 시작하기
+
+JDK 17과 Android SDK 36을 설치하고 저장소 최상위 폴더에서 실행합니다. 앱의 최소 Android 버전은 8.1(API 27)입니다.
+
+```sh
+./gradlew testDebugUnitTest :app:assembleDebug :app:lintDebug --max-workers=3
 ```
-### Navigation Flow
-![Navigation Architecture](navigation_architecture.png)
 
-### 모듈별 역할
+위 명령은 검사 후 `app/build/outputs/apk/debug/app-debug.apk`를 만듭니다. 휴대폰에 자동으로 설치되지는 않습니다. 개발자가 앱을 실행할 때는 Android Studio에서 이 폴더를 열고 `app`과 테스트용 에뮬레이터를 선택한 뒤 Run을 누릅니다.
 
-#### Core Modules
-- **common**: 프로젝트 전반에서 사용되는 유틸리티와 확장 함수
-- **data**: 리포지토리 패턴을 통한 데이터 접근 추상화 및 비즈니스 로직
-- **database**: Room을 활용한 로컬 데이터베이스 관리
-- **datastore**: 사용자 설정 및 프리퍼런스 관리
-- **model**: 프로젝트 전반에서 사용되는 데이터 모델 정의
-- **network**: 네트워크 통신 및 API 호출 관리 (Google Cloud AI 서비스 포함)
-- **ui**: 재사용 가능한 Compose UI 컴포넌트
+1. 아이 별명을 입력하고 ‘내 기기에서 시작하기’를 누릅니다. 일기를 남길 날짜를 고릅니다.
+2. ‘기록하기’를 누르면 ‘AI 초안’이 먼저 선택됩니다. 서버가 없을 때는 AI가 글을 만들지 않습니다. 이 화면에서 ‘사진 선택’으로 사진을 고르거나 한 줄을 적습니다. ‘직접 쓰기’로 전환할 필요는 없습니다.
+3. 두 아이가 함께 나온 사진이라면 ‘+ 아이 추가’로 둘째 별명도 넣습니다. ‘나만 보게 저장’을 누른 뒤 ‘돌아보기’에서 아이와 달을 골라 같은 일기가 보이는지 확인합니다.
 
-#### Feature Modules
-- **feed**: 메인 피드 화면과 캘린더 기반 일기 목록 표시
-- **diary**: 일기 작성, 편집, 삭제 기능
-- **dairy-detail**: 일기 상세 보기 및 CRUD 기능
-- **home**: 앱 메인 홈 화면
-- **photo**: 카메라 촬영 및 갤러리에서 사진 선택
-- **voice**: 음성 녹음 및 텍스트 변환 기능
+개인 일기와 사진은 기기에만 저장합니다. 앱을 삭제하거나 기기를 잃으면 복구할 수 없습니다. 로그인만으로 기기 일기를 가족에게 보내지 않습니다.
 
-## 🏗 아키텍처 특징
+## 가족 공유와 AI를 확인하려면
 
-### 모듈화 설계
-- **기능별 분리**: 각 기능을 독립적인 모듈로 구성하여 확장성과 유지보수성 향상
-- **Clean Architecture**: Core 모듈을 통한 계층형 아키텍처 적용
-- **재사용성**: Core 모듈을 통한 공통 기능 재사용
+[Supabase 로컬 설정과 검사](supabase/README.md)를 따릅니다. 가족 초대를 수락한 성인은 관리자가 승인한 뒤에만 가족 글을 읽습니다. 보호자는 본인 글만 수정·삭제할 수 있습니다. Android 음성 인식기가 만든 문장을 보호자가 확인하고 고칩니다. 기기 설정에 따라 인식기가 외부에서 음성을 처리할 수 있습니다. AI에는 동의를 받고 확인한 문장과 선택한 사진을 전송합니다. 앱은 원음을 보관하지 않습니다.
 
-### 상태 관리
-- **MVI**: ViewModel과 UI State를 통한 단방향 데이터 플로우
-- **Reactive Programming**: Kotlin Coroutines와 Flow를 활용한 비동기 처리
+## 배포용 빌드를 준비할 때
 
-### 품질 관리
-- **테스트**: JUnit(단위 테스트) + Espresso(UI 테스트)
+일반 개발과 가족 공유 검사에는 업로드 키가 필요 없습니다. `./gradlew :app:bundleRelease`로 미서명 파일을 만들 수 있습니다.
 
----
+1. [공개용 설정 양식](web/publication.example.json)을 저장소 밖의 `$HOME/moments-publication.json`에 복사하고 [운영자 확인 항목](web/README.md)을 채웁니다. 개인정보 안내와 계정 삭제 페이지에 들어갈 공개 정보만 사용합니다.
+2. 다음 명령으로 공개용 웹 폴더를 만듭니다. 실제 사이트 게시와 이메일 링크 확인은 따로 진행합니다.
+
+```sh
+node web/build.mjs --config "$HOME/moments-publication.json" --out "$HOME/moments-public-site"
+```
+
+3. [Play 앱 서명](https://developer.android.com/studio/publish/app-signing?hl=ko)을 사용하는 경우 Play Console의 업로드 인증서에 맞는 키를 준비합니다. Google이 설치 파일에 서명하는 앱 서명 키와 구분하세요. 업로드 키 파일 경로와 비밀번호, 별칭, 키 비밀번호를 각각 `CMS_UPLOAD_STORE_FILE`, `CMS_UPLOAD_STORE_PASSWORD`, `CMS_UPLOAD_KEY_ALIAS`, `CMS_UPLOAD_KEY_PASSWORD` 환경변수로 제공합니다. 비밀값은 저장소나 명령 이력에 남기지 마세요.
+4. [서명 도구](release/bundle.mjs)는 웹과 같은 설정에서 공개 사이트 주소, Supabase 주소와 공개 키를 읽습니다. `--check`는 설정 형식과 파일 경로를 검사합니다. `--sign`은 로컬에서 번들을 만들고 서명 인증서를 비교합니다. 두 명령 모두 Play에 제출하지 않습니다.
+
+```sh
+node release/bundle.mjs --config "$HOME/moments-publication.json" --check
+node release/bundle.mjs --config "$HOME/moments-publication.json" --sign
+```
+
+이전 Git 이력에 Google 인증 정보와 서명 설정이 남아 있습니다. 사용 이력을 확인하고 유효한 값은 교체하세요. 새 버전에서 파일을 제외해도 과거 커밋은 남습니다.
+
+**Google Play 정식 출시는 보류 중입니다.** 실제 AI 응답과 비용, 두 휴대폰의 동기화, 보호자 사용성, 운영자 정보와 Play 제출 조건은 [출시 확인표](doc/plans/play-v1/TASKS.md#release)에서 추적합니다.
+
+## 코드에서 찾기
+
+| 경로 | 역할 |
+|---|---|
+| [앱 시작 화면](app/src/main/java/com/jg/childmomentsnap/apps/ui/CmsApp.kt) | `MainActivity`에서 Material 3 화면으로 연결 |
+| [홈](feature/home/src/main/java/com/jg/childmomentsnap/feature/home) | 일기 작성과 상세, 음성 인식, 월간 앨범, 가족과 설정 |
+| [기기 저장과 서버 통신](core/data/src/main/kotlin/com/jg/childmomentsnap/core/data) | 사진 보관, 가족 공개 범위, 동기화, AI 전송 |
+| [기존 일기 이전](core/database/src/main/java/com/jg/childmomentsnap/database/room/DiaryDatabase.kt) | Room 버전 1~4에서 5로 이전 |
+| [서버](supabase) · [계정 삭제 요청](web/account-deletion) | 접근 권한 검사, 초안 사용량, 신고, 삭제 요청과 처리 |

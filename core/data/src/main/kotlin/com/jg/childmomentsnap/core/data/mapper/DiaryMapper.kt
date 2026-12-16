@@ -13,6 +13,10 @@ internal fun DiaryEntity.toDomain(): Diary {
         bgType = bgType,
         bgValue = bgValue,
         isFavorite = isFavorite,
+        location = location,
+        createdAtMillis = createdAtMillis,
+        authorId = authorId,
+        familyId = familyId,
         emotion = emotion?.split(",")
             ?.filter { it.isNotBlank() }
             ?.mapNotNull { runCatching { EmotionKey.valueOf(it) }.getOrNull() }
@@ -29,6 +33,10 @@ internal fun Diary.toEntity(): DiaryEntity {
         bgType = bgType,
         bgValue = bgValue,
         isFavorite = isFavorite,
+        location = location,
+        createdAtMillis = createdAtMillis,
+        authorId = authorId,
+        familyId = familyId,
         emotion = emotion.takeIf { it.isNotEmpty() }?.joinToString(",") { it.name }
     )
 }

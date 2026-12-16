@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>Moments 육아일기 · Google Play 시안</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    --cream: #fff9eb;
+    margin: 0;
+    padding: 36px;
+    display: grid;
+    gap: 36px;
+    justify-items: center;
+    background: #e8ebe7;
+    font-family: 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  #icon {
+    width: 512px;
+    height: 512px;
+    display: grid;
+    place-items: center;
+    background: var(--cream);
+  }
+  #icon img { transform: translate(4px, -7px) }
+  #feature {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 1024px;
+    height: 500px;
+    background: #00564b;
+    color: var(--cream);
+  }
+  h1 {
+    position: absolute;
+    margin: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 112px;
+    font-size: 58px;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -.059em;
+    white-space: nowrap;
+  }
+  h1 em { color: #ffdb8a; font-style: normal }
+  figure {
+    position: absolute;
+    margin: 0;
+    right: 124px;
+    top: 89px;
+    padding: 15px 15px 0;
+    border-radius: 11px;
+    transform: rotate(5deg);
+    background: var(--cream);
+    box-shadow: 3px 7px 0 #003b3573;
+  }
+  .photo { display: block; border-radius: 4px }
+  figcaption {
+    color: #44332b;
+    font-size: 27px;
+    line-height: 68px;
+    font-weight: 700;
+    letter-spacing: -.03em;
+    text-align: center;
+  }
+  .tape {
+    position: absolute;
+    width: 122px;
+    height: 36px;
+    top: -17px;
+    left: 111px;
+    transform: rotate(-10deg);
+    background: repeating-linear-gradient(45deg, #ffbb53 0 10px, #ffda85 10px 20px);
+    opacity: .95;
+  }
+  .sticker {
+    position: absolute;
+    top: 289px;
+    right: 81px;
+    width: 94px;
+    transform: rotate(12deg);
+  }
+  .doodles { position: absolute; inset: 0; z-index: -1 }
+</style>
+<section id="icon" aria-label="앱 아이콘">
+  <!-- The original ImageGen artwork behind ../assets/icons/diary.webp. -->
+  <img src="source/diary.png" width="460" height="460" alt="꽃이 그려진 민트색 일기장">
+</section>
+<section id="feature" aria-label="그래픽 이미지">
+  <svg class="doodles" aria-hidden="true" viewBox="0 0 1024 500" fill="none" stroke-linecap="round">
+    <path stroke="#0d6559" stroke-width="40" d="M-10 169C91 166 161 77 164-12M857 546Q859 353 1071 412"/>
+    <g stroke="#ffdb8a" stroke-width="8">
+      <path d="M492 134l-22-10M514 113l-11-22M541 103l5-25"/>
+    </g>
+    <path stroke="#80d6b6" stroke-width="7" d="M280 334q88-12 186-7"/>
+  </svg>
+  <h1><em>아이별로</em> 꺼내 보는<br>한 달의 육아일기</h1>
+  <figure>
+    <img class="photo" src="../assets/snow-ducks.webp" width="312" height="234"
+      alt="노란 모자를 쓴 아이 앞에 나란히 놓인 눈오리 세 마리">
+    <span aria-hidden="true" class="tape"></span>
+    <figcaption>“작은 건 동생 거야”</figcaption>
+  </figure>
+  <img class="sticker" src="../assets/icons/family.webp" alt="">
+</section>
+</html>

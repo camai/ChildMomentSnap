@@ -5,14 +5,13 @@ import kotlinx.coroutines.flow.Flow
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import com.jg.childmomentsnap.database.entity.DiaryEntity
 
 @Dao
 interface DiaryDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert
     suspend fun insertDiary(diary: DiaryEntity)
 
     @Query("SELECT * FROM diary_table WHERE id = :id AND id > 0 LIMIT 1")

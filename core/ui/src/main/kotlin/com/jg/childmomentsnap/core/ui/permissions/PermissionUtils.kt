@@ -88,31 +88,31 @@ object PermissionUtils {
 
     fun getPermissionName(context: Context, permission: String): String {
         return when (permission) {
-            AppPermissions.CAMERA -> context.getString(R.string.permission_camera)
-            AppPermissions.READ_EXTERNAL_STORAGE -> context.getString(R.string.permission_read_external_storage)
-            AppPermissions.WRITE_EXTERNAL_STORAGE -> context.getString(R.string.permission_write_external_storage)
-            AppPermissions.READ_MEDIA_IMAGES -> context.getString(R.string.permission_read_media_images)
-            AppPermissions.READ_MEDIA_VIDEO -> context.getString(R.string.permission_read_media_video)
-            AppPermissions.RECORD_AUDIO -> context.getString(R.string.permission_record_audio)
-            AppPermissions.ACCESS_FINE_LOCATION -> context.getString(R.string.permission_access_fine_location)
-            AppPermissions.ACCESS_COARSE_LOCATION -> context.getString(R.string.permission_access_coarse_location)
-            AppPermissions.POST_NOTIFICATIONS -> context.getString(R.string.permission_post_notifications)
+            AppPermissions.CAMERA -> context.getString(R.string.core_ui_permission_camera)
+            AppPermissions.READ_EXTERNAL_STORAGE -> context.getString(R.string.core_ui_permission_read_external_storage)
+            AppPermissions.WRITE_EXTERNAL_STORAGE -> context.getString(R.string.core_ui_permission_write_external_storage)
+            AppPermissions.READ_MEDIA_IMAGES -> context.getString(R.string.core_ui_permission_read_media_images)
+            AppPermissions.READ_MEDIA_VIDEO -> context.getString(R.string.core_ui_permission_read_media_video)
+            AppPermissions.RECORD_AUDIO -> context.getString(R.string.core_ui_permission_record_audio)
+            AppPermissions.ACCESS_FINE_LOCATION -> context.getString(R.string.core_ui_permission_access_fine_location)
+            AppPermissions.ACCESS_COARSE_LOCATION -> context.getString(R.string.core_ui_permission_access_coarse_location)
+            AppPermissions.POST_NOTIFICATIONS -> context.getString(R.string.core_ui_permission_post_notifications)
             else -> permission.substringAfterLast(".")
         }
     }
 
     fun getPermissionDescription(context: Context, permission: String): String {
         return when (permission) {
-            AppPermissions.CAMERA -> context.getString(R.string.permission_camera_description)
-            AppPermissions.READ_EXTERNAL_STORAGE -> context.getString(R.string.permission_read_external_storage_description)
-            AppPermissions.WRITE_EXTERNAL_STORAGE -> context.getString(R.string.permission_write_external_storage_description)
-            AppPermissions.READ_MEDIA_IMAGES -> context.getString(R.string.permission_read_media_images_description)
-            AppPermissions.READ_MEDIA_VIDEO -> context.getString(R.string.permission_read_media_video_description)
-            AppPermissions.RECORD_AUDIO -> context.getString(R.string.permission_record_audio_description)
-            AppPermissions.ACCESS_FINE_LOCATION -> context.getString(R.string.permission_access_fine_location_description)
-            AppPermissions.ACCESS_COARSE_LOCATION -> context.getString(R.string.permission_access_coarse_location_description)
-            AppPermissions.POST_NOTIFICATIONS -> context.getString(R.string.permission_post_notifications_description)
-            else -> context.getString(R.string.permission_default_description)
+            AppPermissions.CAMERA -> context.getString(R.string.core_ui_permission_camera_description)
+            AppPermissions.READ_EXTERNAL_STORAGE -> context.getString(R.string.core_ui_permission_read_external_storage_description)
+            AppPermissions.WRITE_EXTERNAL_STORAGE -> context.getString(R.string.core_ui_permission_write_external_storage_description)
+            AppPermissions.READ_MEDIA_IMAGES -> context.getString(R.string.core_ui_permission_read_media_images_description)
+            AppPermissions.READ_MEDIA_VIDEO -> context.getString(R.string.core_ui_permission_read_media_video_description)
+            AppPermissions.RECORD_AUDIO -> context.getString(R.string.core_ui_permission_record_audio_description)
+            AppPermissions.ACCESS_FINE_LOCATION -> context.getString(R.string.core_ui_permission_access_fine_location_description)
+            AppPermissions.ACCESS_COARSE_LOCATION -> context.getString(R.string.core_ui_permission_access_coarse_location_description)
+            AppPermissions.POST_NOTIFICATIONS -> context.getString(R.string.core_ui_permission_post_notifications_description)
+            else -> context.getString(R.string.core_ui_permission_default_description)
         }
     }
 }

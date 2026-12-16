@@ -1,46 +1,81 @@
-name: F-Lab SonarCloud Code Analyze
+name: Android CI
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
-env:
-  CACHED_DEPENDENCIES_PATHS: '**/node_modules'
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  CodeAnalyze:
-    runs-on: ubuntu-latest
+  android:
+    name: Debug build and unit tests
+    if: github.repository == 'camai/ChildMomentSnap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-
-      - name: Set SonarCloud Project Key
-        run: |
-          REPO_NAME=$(echo $GITHUB_REPOSITORY | cut -d '/' -f 2)
-          ORG_NAME=$(echo $GITHUB_REPOSITORY | cut -d '/' -f 1)
-          SONAR_PROJECT_KEY="${ORG_NAME}_${REPO_NAME}"
-          echo "SONAR_PROJECT_KEY=$SONAR_PROJECT_KEY" >> $GITHUB_ENV 
-
-      - name: Set up JDK
-        uses: actions/setup-java@v2
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - name: Create CI compile-only properties
-        run: |
-          {
-            printf 'sdk.dir=%s\n' "$ANDROID_HOME"
-            printf '%s\n' \
-              'GOOGLE_CLOUD_API_KEY="CI_COMPILE_ONLY_NOT_A_REAL_KEY"' \
-              'GOOGLE_CLOUD_PROJECT_ID="ci-compile-only-unused-project"' \
-              'GEMINI_AI_API_KEY="CI_COMPILE_ONLY_NOT_A_REAL_KEY"'
-          } > local.properties
-
-      - name: Analyze
-        run: ./gradlew sonar -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }} -Dsonar.organization=f-lab-edu-1 -Dsonar.host.url=https://sonarcloud.io -Dsonar.token=${{ secrets.SECRET_SONARQUBE }} -Dsonar.gradle.skipCompile=true
+      - name: Select optional checks
+        id: checks
         env:
-          SONAR_TOKEN: ${{ secrets.SECRET_SONARQUBE }}
+          TRUSTED_SOURCE: >-
+            ${{ (github.event_name == 'pull_request' &&
+                 github.event.pull_request.head.repo.full_name == github.repository &&
+                 github.actor != 'dependabot[bot]') ||
+                (github.event_name == 'workflow_dispatch' &&
+                 github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
+          SONAR_CONFIGURED: >-
+            ${{ vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != '' && secrets.SONAR_TOKEN != '' }}
+        run: |
+          if [[ "$TRUSTED_SOURCE" != true ]]; then
+            echo 'SonarQube Cloud skipped for this source.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$SONAR_CONFIGURED" != true ]]; then
+            echo 'SonarQube Cloud skipped. Set SONAR_PROJECT_KEY, SONAR_ORGANIZATION and the SONAR_TOKEN secret for camai.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'sonar=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ steps.checks.outputs.sonar == 'true' && '0' || '1' }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
+      - name: Build debug APK and run every module's debug unit tests
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf -- '- Source commit %s\n- Checked-out commit %s\n' "$SOURCE_SHA" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            sdkmanager "platforms;android-36"
+          fi
+          ./gradlew --no-daemon --max-workers=2 --console=plain -Dsonar.gradle.skipCompile=true testDebugUnitTest :app:assembleDebug
+
+      - name: Analyze on SonarQube Cloud and wait for the quality gate
+        if: steps.checks.outputs.sonar == 'true'
+        env:
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --console=plain sonar \
+            -Dsonar.gradle.skipCompile=true \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.qualitygate.wait=true

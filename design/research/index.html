@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" data-icons="drawn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Moments · 두 가지 앨범 써 보기</title>
+  <link rel="icon" type="image/webp" href="../assets/icons/month.webp">
+  <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="research.css">
+</head>
+<body>
+  <header class="study-header">
+    <span class="brand"><img alt="" src="../assets/icons/diary.webp" width="42" height="42">Moments</span>
+    <div class="row">
+      <button id="theme" class="ib" aria-label="어두운 화면" aria-pressed="false">☾</button>
+      <button id="manage" class="btn text">진행자 기록</button>
+    </div>
+  </header>
+  <main id="study"></main>
+  <dialog id="confirm" aria-labelledby="confirm-title"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <noscript>두 화면을 비교하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+  <script src="study.js"></script>
+  <script src="research.js"></script>
+</body>
+</html>

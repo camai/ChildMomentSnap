@@ -1,0 +1,51 @@
+.shortcuts, .topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.shortcuts { margin: 1.35rem 0 2rem; }
+.shortcuts a, .topics a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  max-width: 100%;
+  padding: .5rem 1rem;
+  color: var(--accent);
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 1.6rem;
+}
+.shortcuts a { background: var(--soft); color: var(--on-soft); }
+.shortcuts a:first-child { background: var(--accent); color: var(--on-accent); }
+.shortcuts a:hover, .topics a:hover { text-decoration: underline; text-underline-offset: .2rem; }
+.contents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+  align-items: start;
+  gap: clamp(1.4rem, 5vw, 4rem);
+}
+.topics {
+  padding: 1rem .35rem;
+  border: 1px solid var(--line);
+  border-radius: 1.6rem;
+  background: var(--card);
+  gap: 0;
+  flex-direction: column;
+}
+.topics h2 { margin: .35rem 1rem .6rem; font-size: 1.05rem; }
+.topics a:hover { background: var(--soft); color: var(--on-soft); }
+section { scroll-margin-top: 1rem; padding: 1.25rem 0 1.75rem; border-top: 1px solid var(--line); }
+section:target h2 { color: var(--accent); }
+h3 { margin-top: 1.3rem; }
+dl + p { margin-top: 1rem; }
+section p { white-space: pre-line; }
+section a { margin-top: .5rem; }
+@media (min-width: 54rem) and (min-height: 34rem) {
+  .topics { position: sticky; top: 1rem; }
+}
+@media (max-width: 54rem) {
+  .contents { grid-template-columns: minmax(0, 1fr); }
+  .topics { flex-direction: row; padding: .8rem; }
+  .topics h2 { width: 100%; margin: .35rem .6rem; }
+  .topics a { padding-inline: .6rem; }
+}

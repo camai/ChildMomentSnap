@@ -1,0 +1,19 @@
+Material Symbols Rounded, Google
+https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web
+Apache License 2.0, see Material-Symbols-LICENSE.txt.
+The 24 px SVG paths were collected in symbols.js for offline use. Colors follow the active theme.
+
+OpenAI built-in ImageGen · 2026-12-16 KST · WebP copies
+# Sample photos
+
+## snow-ducks.webp
+
+Use case: photorealistic-natural. One candid landscape 4:3 photo for a fictional Korean family photo diary. Winter morning, a little child in a mustard yellow knit pom-pom hat, little red mittens and a warm deep teal puffer jacket, kneeling in crisp white fresh snow, seen from behind and a little to the side in the left half of the photo, admiring three tiny perfectly recognizable snow ducks made with a snow duck mold, in a slightly uneven row across the lower middle and right. Candid eye level, fairly close, the knitted texture and charming little molded snow ducks are the focus. No identifiable face, the child looks away from camera. A softly blurred Korean apartment courtyard, warm winter trees and distant snow, low sun with honey bokeh on the upper right, cool shadows, clear airy snow whites, film-like warmth. The photograph should feel like an everyday family moment captured on a phone, with believable imperfect framing. Keep the child's hat and the snow ducks inside the central 75 percent vertically for a landscape crop. Only one unbroken real-looking photograph, full bleed. No text, logos, graphic borders, watermarks, collage, interface elements or mockup.
+
+## tangerine.webp
+
+Use case: photorealistic-natural. One candid landscape 4:3 snapshot for a fictional Korean family diary. A young child's small hands in the sleeves of a soft mustard cotton sweatshirt, naturally arranging bright juicy peeled tangerine segments into an imperfect flower on a cream ceramic plate, on a simple sunlit pale oak table by the window. The flower arrangement is clear, center of frame, 8 tangerine wedges for petals around a single round blueberry, one loose tangerine wedge to its side. Two little whole mandarins, one green leaf, some orange peel, a glimpse of teal and white gingham tablecloth at the right edge. No faces, waist or body, no visible text. Warm cozy Korean home on a winter morning, cinematic yet everyday moment captured on a phone, nostalgic tactile details, gentle slanting shadows and warm light. Natural candid child hands, anatomically correct. A single edge to edge photograph. No words, no letters, no logo, no framing, no UI or mockup.
+
+## blocks.webp
+
+Use case: photorealistic-natural. One landscape 4:3 candid family diary photo in a Korean apartment on a bright winter afternoon, floor level close up. A gloriously wobbly tower made from chunky natural wooden toy blocks, one red triangular roof and one teal arch, a preschool child's small hand is just setting the roof on the very top. A few loose wooden cylinders on the soft oat-colored woven rug, sun through the curtains, blurred tiny fairy lights of a dark green Christmas tree in the background. Child has a cream and petrol blue striped long-sleeve sweater; only their sleeve and hand reach into the frame. No face or identifiable details. The block tower and the small hand are the focus, plenty of warm tactile detail and a natural spontaneous mood. Filling the entire frame, no letters on the blocks, no text, logo, border, collage or graphic overlay.

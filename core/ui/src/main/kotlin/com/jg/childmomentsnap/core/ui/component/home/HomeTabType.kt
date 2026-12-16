@@ -24,26 +24,26 @@ enum class HomeTabType(
     val typeSafeRoute: HomeRoute,
     val xmlRoute: String,
     val graph: String,
-    @DrawableRes val selectedIconId: Int,
-    @DrawableRes val unselectedIconId: Int,
-    @StringRes val iconTextId: Int
+    @param:DrawableRes @get:DrawableRes val selectedIconId: Int,
+    @param:DrawableRes @get:DrawableRes val unselectedIconId: Int,
+    @param:StringRes @get:StringRes val iconTextId: Int
 ) {
     FEED(
         typeSafeRoute = HomeRoute.Feed,
         xmlRoute = "feed/home_route",
         graph = "feed/graph",
-        selectedIconId = R.drawable.ic_feed_filled,
-        unselectedIconId = R.drawable.ic_feed,
-        iconTextId = R.string.bottom_calendar
+        selectedIconId = R.drawable.core_ui_ic_feed_filled,
+        unselectedIconId = R.drawable.core_ui_ic_feed,
+        iconTextId = R.string.core_ui_bottom_calendar
     ),
 
     MY(
         typeSafeRoute = HomeRoute.My,
         xmlRoute = "my/home_route",
         graph = "my/graph",
-        selectedIconId = R.drawable.ic_my_filled,
-        unselectedIconId = R.drawable.ic_my,
-        iconTextId = R.string.bottom_my
+        selectedIconId = R.drawable.core_ui_ic_my_filled,
+        unselectedIconId = R.drawable.core_ui_ic_my,
+        iconTextId = R.string.core_ui_bottom_my
     );
 
     companion object {

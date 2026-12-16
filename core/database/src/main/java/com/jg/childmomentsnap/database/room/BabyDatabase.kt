@@ -6,7 +6,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.jg.childmomentsnap.database.dao.BabyDao
 import com.jg.childmomentsnap.database.entity.BabyEntity
-
 import com.jg.childmomentsnap.database.entity.UserEntity
 
 @Database(
@@ -14,7 +13,7 @@ import com.jg.childmomentsnap.database.entity.UserEntity
     version = 1,
     exportSchema = true
 )
-abstract class BabyDatabase: RoomDatabase() {
+abstract class BabyDatabase : RoomDatabase() {
 
     abstract fun babyDao(): BabyDao
 
@@ -26,15 +25,17 @@ abstract class BabyDatabase: RoomDatabase() {
 
         fun getInstance(context: Context): BabyDatabase {
             return Instance ?: synchronized(this) {
-                Room.databaseBuilder(
-                    context = context,
-                    klass = BabyDatabase::class.java,
-                    name = DATABASE_NAME
-                )
-                    .fallbackToDestructiveMigration()
+                Instance ?: builder(context, DATABASE_NAME)
                     .build()
                     .also { Instance = it }
             }
         }
+
+        internal fun builder(context: Context, name: String): RoomDatabase.Builder<BabyDatabase> =
+            Room.databaseBuilder(
+                context = context.applicationContext,
+                klass = BabyDatabase::class.java,
+                name = name
+            )
     }
 }

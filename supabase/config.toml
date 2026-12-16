@@ -1,0 +1,45 @@
+project_id = "childmomentsnap"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[storage]
+enabled = true
+
+[auth]
+enabled = true
+# Local static preview only. Set Auth Site URL to the public /confirm/ page on the hosted project.
+site_url = "http://127.0.0.1:3000/confirm/"
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Moments 육아일기 가입 이메일을 확인해 주세요"
+content_path = "./supabase/templates/confirmation.html"
+
+[analytics]
+enabled = false
+
+[edge_runtime]
+enabled = true
+deno_version = 2
+
+[functions.diary-draft]
+verify_jwt = true
+
+# The worker only accepts the independent FAMILY_CLEANUP_SECRET.
+[functions.family-cleanup]
+verify_jwt = false

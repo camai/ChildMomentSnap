@@ -23,7 +23,18 @@ local.properties
 /build-logic/convention/bin/
 /build-logic/**/build/
 /build-logic/**/bin/
-\n# Google Cloud credentials\n/app/src/main/res/raw/google_credentials.json
+.kotlin/
+/app/src/main/res/raw/google_credentials.json
+/keystore.properties
+/supabase/.branches/
+/supabase/.temp/
+/supabase/.link.json
+/supabase/..link.json.*.tmp
+/supabase/.supabase.lock.lease
+/supabase/tests/**/__pycache__/
+**/.env
+**/.env.*
+!**/.env.example
 
 # Keystore files
 *.jks

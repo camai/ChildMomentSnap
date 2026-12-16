@@ -3,6 +3,7 @@ package com.jg.childmomentsnap.database.di
 import android.content.Context
 import com.jg.childmomentsnap.database.dao.BabyDao
 import com.jg.childmomentsnap.database.dao.DiaryDao
+import com.jg.childmomentsnap.database.dao.JournalDao
 import com.jg.childmomentsnap.database.dao.UserDao
 import com.jg.childmomentsnap.database.room.BabyDatabase
 import com.jg.childmomentsnap.database.room.DiaryDatabase
@@ -30,6 +31,9 @@ object DatabaseModule {
     fun provideDiaryDao(database: DiaryDatabase): DiaryDao {
         return database.diaryDao()
     }
+
+    @Provides
+    fun provideJournalDao(database: DiaryDatabase): JournalDao = database.journalDao()
 
     @Provides
     @Singleton

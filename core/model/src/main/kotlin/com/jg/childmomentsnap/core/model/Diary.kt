@@ -11,5 +11,9 @@ data class Diary(
     val bgType: String? = null,
     val bgValue: String? = null,
     val isFavorite: Boolean,
-    val emotion: List<EmotionKey> = emptyList()
+    val emotion: List<EmotionKey> = emptyList(),
+    val location: String? = null,
+    val createdAtMillis: Long? = null,
+    val authorId: String? = null,
+    val familyId: String? = null
 )

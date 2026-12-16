@@ -124,7 +124,7 @@ private fun SplashScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(id = CoreR.drawable.ic_moments_logo),
+                    painter = painterResource(id = CoreR.drawable.core_ui_ic_moments_logo),
                     contentDescription = "Moments Logo",
                     modifier = Modifier.size(120.dp)
                 )

@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.jg.childmomentsnap.core.ui"
     resourcePrefix = "core_ui_"
+    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 dependencies {
@@ -25,4 +26,9 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.androidx.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

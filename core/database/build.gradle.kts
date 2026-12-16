@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "com.jg.childmomentsnap.core.database"
+    sourceSets.getByName("test").resources.srcDir("schemas")
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -17,7 +18,6 @@ dependencies {
     api(projects.core.model)
 
     implementation(libs.kotlinx.datetime)
-    implementation(libs.androidx.junit.ktx)
 
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.junit)

@@ -7,11 +7,20 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// In a real project, you would add font resources here.
-// For now, we use system fonts but define the styles.
+private fun koreanStyle(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight = FontWeight.Normal
+) = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = 0.sp
+)
 
 val MomentsTypography = Typography(
-    // 메인 로고 및 다이어리 본문용 (Serif)
+    // 화면 제목에는 headlineSmall을 쓰고, 영문 로고에만 세리프체를 쓴다.
     displayLarge = TextStyle(
         fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
@@ -20,45 +29,12 @@ val MomentsTypography = Typography(
         lineHeight = 34.sp,
         letterSpacing = 0.sp
     ),
-    // 제목용
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    // 본문용
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontStyle = FontStyle.Italic,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    ),
-    // 일반 UI 텍스트용 (Sans-serif)
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.25.sp
-    ),
-    // 버튼 텍스트용
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    ),
-    // 캡션용
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
+    headlineSmall = koreanStyle(24, 32, FontWeight.Bold),
+    titleLarge = koreanStyle(20, 28, FontWeight.SemiBold),
+    bodyLarge = koreanStyle(16, 25),
+    bodyMedium = koreanStyle(14, 20),
+    bodySmall = koreanStyle(13, 20),
+    labelLarge = koreanStyle(16, 25, FontWeight.SemiBold),
+    labelMedium = koreanStyle(13, 20, FontWeight.Medium),
+    labelSmall = koreanStyle(13, 20, FontWeight.Medium)
 )

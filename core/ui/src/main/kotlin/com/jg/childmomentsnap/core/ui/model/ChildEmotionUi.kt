@@ -15,12 +15,12 @@ import com.jg.childmomentsnap.core.ui.R
 
 val ChildEmotion.label: Int
     get() = when (this) {
-        ChildEmotion.HAPPY -> R.string.emotion_happy
-        ChildEmotion.CALM -> R.string.emotion_calm
-        ChildEmotion.CURIOUS -> R.string.emotion_curious
-        ChildEmotion.SURPRISED -> R.string.emotion_surprised
-        ChildEmotion.SAD -> R.string.emotion_sad
-        ChildEmotion.CRINGE -> R.string.emotion_cringe
+        ChildEmotion.HAPPY -> R.string.core_ui_emotion_happy
+        ChildEmotion.CALM -> R.string.core_ui_emotion_calm
+        ChildEmotion.CURIOUS -> R.string.core_ui_emotion_curious
+        ChildEmotion.SURPRISED -> R.string.core_ui_emotion_surprised
+        ChildEmotion.SAD -> R.string.core_ui_emotion_sad
+        ChildEmotion.CRINGE -> R.string.core_ui_emotion_cringe
     }
 
 val ChildEmotion.icon: ImageVector

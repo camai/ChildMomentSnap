@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <string name="core_ui_tab_diary">일기</string>
+    <string name="core_ui_tab_month">돌아보기</string>
+    <string name="core_ui_tab_family">가족</string>
+    <string name="core_ui_write">기록하기</string>
+    <string name="core_ui_select_diary">목록에서 일기를 선택해 주세요.</string>
+</resources>

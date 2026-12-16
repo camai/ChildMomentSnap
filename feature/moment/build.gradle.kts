@@ -29,7 +29,6 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.video)
     implementation(libs.coil.compose)
-    implementation(libs.google.cloud.speech)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -7,11 +7,11 @@ import com.jg.childmomentsnap.core.ui.R
 object EmotionChipResources {
 
     private val emotionChipMap: Map<EmotionKey, Int> = mapOf(
-        EmotionKey.JOY to R.string.emotion_chip_joy,
-        EmotionKey.SORROW to R.string.emotion_chip_sorrow,
-        EmotionKey.ANGER to R.string.emotion_chip_anger,
-        EmotionKey.SURPRISE to R.string.emotion_chip_surprise,
-        EmotionKey.CALM to R.string.emotion_chip_calm
+        EmotionKey.JOY to R.string.core_ui_emotion_chip_joy,
+        EmotionKey.SORROW to R.string.core_ui_emotion_chip_sorrow,
+        EmotionKey.ANGER to R.string.core_ui_emotion_chip_anger,
+        EmotionKey.SURPRISE to R.string.core_ui_emotion_chip_surprise,
+        EmotionKey.CALM to R.string.core_ui_emotion_chip_calm
     )
 
     fun getEmotionChipResId(key: EmotionKey): Int? {

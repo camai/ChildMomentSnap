@@ -1,6 +1,5 @@
 package com.jg.childmomentsnap
 
-import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -9,30 +8,31 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jg.childmomentsnap.apps.MainActivity
+import com.jg.childmomentsnap.database.entity.DiaryEntity
+import com.jg.childmomentsnap.database.room.DiaryDatabase
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Run after completing onboarding with a test profile. An unprepared device is skipped, not passed.
+ * Use an isolated test profile. No onboarding, gallery or family login is needed.
  * The real UI and Room write path use a temporary trigger limited to this test's own row.
  */
 @RunWith(AndroidJUnit4::class)
@@ -46,40 +46,25 @@ class DiarySaveFailureDeviceTest {
         val edited = "${original}_RETRIED"
         var fixtureId: Long? = null
         var trigger: String? = null
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val store = DiaryDatabase.getInstance(context)
+        val date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+        var scenario: ActivityScenario<MainActivity>? = null
         try {
-            compose.waitUntil(30_000) { hasText("Moments") || hasText("엄마") }
-            assumeTrue("Complete onboarding with a test profile before device QA", hasText("Moments"))
-            compose.waitUntil(15_000) { database.exists() }
-            SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-                db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name GLOB 'cms_qa_reject_*'", null).use { cursor ->
-                    assertEquals("Remove any stale QA trigger before testing", 0, cursor.count)
-                }
-                db.rawQuery("SELECT id FROM diary_table WHERE content LIKE 'CMS_DEVICE_FAILURE_%'", null).use { cursor ->
-                    assertEquals("Remove only known stale QA fixtures before testing", 0, cursor.count)
-                }
-                fixtureId = db.insertOrThrow("diary_table", null, ContentValues().apply {
-                    put("date", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")))
-                    put("content", original)
-                    put("image_path", "")
-                    put("is_favorite", 1)
-                })
+            runBlocking {
+                val dao = store.diaryDao()
+                val today = date.take(10)
+                check(dao.getDiaryList(today).none { it.content.startsWith("CMS_DEVICE_FAILURE_") })
+                dao.insertDiary(DiaryEntity(date = date, content = original, imagePath = "", isFavorite = true,
+                    createdAtMillis = System.currentTimeMillis()))
+                fixtureId = dao.getDiaryList(today).single { it.content == original }.id
             }
-            val baseline = readStoredSnapshot(database, fixtureId!!)
-            // A destination resume reloads the production feed after the fixture insert.
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithContentDescription("My", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithContentDescription("My", useUnmergedTree = true).performClick()
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithContentDescription("피드", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithContentDescription("피드", useUnmergedTree = true).performClick()
-            waitForText("\"$original\"")
-            compose.onNodeWithText("\"$original\"").performClick()
+            val baseline = readStoredSnapshot(database, requireNotNull(fixtureId))
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            waitForText(original)
+            compose.onNodeWithText(original).performScrollTo().performClick()
             waitForText("수정하기")
-            compose.onNodeWithText("수정하기").performClick()
-            compose.onNodeWithTag("diary_content").performTextReplacement(edited)
+            compose.onNodeWithText("수정하기").performScrollTo().performClick()
+            compose.onNodeWithTag("diary_content").performScrollTo().performTextReplacement(edited)
             closeSoftKeyboard()
 
             trigger = "cms_qa_reject_${fixtureId!!}"
@@ -87,8 +72,8 @@ class DiarySaveFailureDeviceTest {
                 db.execSQL("CREATE TRIGGER $trigger BEFORE UPDATE OF content ON diary_table " +
                     "WHEN OLD.id = ${fixtureId!!} BEGIN SELECT RAISE(ABORT, 'CMS_QA_EXPECTED_WRITE_FAILURE'); END")
             }
-            compose.onNodeWithText("저장하기").performClick()
-            waitForText("저장하지 못했어요. 입력한 내용을 확인하고 다시 시도해 주세요.")
+            compose.onNodeWithTag("save_diary").performClick()
+            waitForText("저장하거나 불러오지 못했어요. 다시 시도해 주세요.")
             compose.onNodeWithText("일기 수정").assertIsDisplayed()
             compose.onNodeWithTag("diary_content").assertTextContains(edited)
             assertStoredRecord(database, fixtureId!!, original, baseline)
@@ -100,8 +85,9 @@ class DiarySaveFailureDeviceTest {
                 db.execSQL("DROP TRIGGER $trigger")
             }
             trigger = null
-            compose.onNodeWithText("저장하기").performClick()
-            waitForText("수정하기")
+            compose.onNodeWithTag("save_diary").performClick()
+            waitForText("Moments")
+            waitForText(edited)
             compose.onNodeWithText(edited).assertIsDisplayed()
             assertStoredRecord(database, fixtureId!!, edited, baseline)
             println("CMS_QA_REAL_WRITE_FAILURE_AND_RETRY_PASSED")
@@ -118,7 +104,7 @@ class DiarySaveFailureDeviceTest {
                     }
                 }
             } finally {
-                scenario.close()
+                scenario?.close()
             }
         }
     }
@@ -144,7 +130,14 @@ class DiarySaveFailureDeviceTest {
     private fun assertStoredRecord(database: File, id: Long, content: String, baseline: StoredSnapshot) {
         val current = readStoredSnapshot(database, id)
         assertEquals(content, current.fields["content"])
-        assertEquals(baseline.fields - "content", current.fields - "content")
+        if (content == baseline.fields["content"]) {
+            assertEquals(baseline.fields, current.fields)
+        } else {
+            val changed = setOf("content", "stable_id", "revision")
+            assertEquals(baseline.fields - changed, current.fields - changed)
+            assertEquals("1", current.fields["revision"])
+            assertTrue(!current.fields["stable_id"].isNullOrBlank())
+        }
         assertEquals(baseline.totalRows, current.totalRows)
     }
 }
